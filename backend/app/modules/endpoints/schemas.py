@@ -62,3 +62,11 @@ class RequestLogOut(Out):
     duration_ms: int
     prompt_tokens: int
     completion_tokens: int
+
+
+LogResult = Literal["ok", "cancelled", "problem"]
+
+
+class LogFilters(BaseModel):
+    sources: list[str]
+    models: list[str]

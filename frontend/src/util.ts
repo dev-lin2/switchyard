@@ -11,10 +11,31 @@ export function bytes(n: number | null | undefined): string {
 export const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Never'
 
+/** Short enough for one table line. The year shows only when it is not this year. */
+export function shortWhen(iso: string): string {
+  const date = new Date(iso)
+  const year = date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'
+  return date.toLocaleString(undefined, { day: 'numeric', month: 'short', year, hour: '2-digit', minute: '2-digit' })
+}
+
 export const duration = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`)
 
 export const taskLabel = (task: string) =>
   ({ chat: 'General chat', coding: 'Coding', image_to_text: 'Image to text', agents: 'Agents', agent: 'Agent', direct: 'Model by name' })[task] ?? task
+
+const problems: Record<string, [label: string, help: string]> = {
+  truncated: ['Cut short', 'The answer reached the output limit. Raise the max output for this model.'],
+  model_timeout: ['Took too long', 'The model did not answer in time. Try a smaller model or a longer timeout.'],
+  model_busy: ['Model busy', 'Too many requests were waiting. Try again, or allow more at once.'],
+  provider_unreachable: ['Server not reachable', 'Check that the model server is running.'],
+  provider_error: ['Model server error', 'The model server failed. Check that the model is installed there.'],
+  internal_error: ['Switchyard error', 'Something went wrong inside Switchyard. The server log has details.'],
+}
+export function statusLabel(status: string): string {
+  const text = problems[status]?.[0] ?? status.replaceAll('_', ' ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+export const statusHelp = (status: string) => problems[status]?.[1] ?? ''
 
 /** Runs an action while tracking its busy state and error message. */
 export function useAction() {

@@ -1,8 +1,20 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
+import Icon from '../components/Icon.vue'
 import { streamEvents, type ReadEvent, type ReadPage } from '../api'
+import { bytes } from '../util'
 
 const file = ref<File | null>(null)
+const dragging = ref(false)
+const refused = ref(false)
+const types = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.tif', '.tiff', '.bmp']
+function choose(chosen?: File) {
+  dragging.value = false
+  if (!chosen || state.value === 'reading') return
+  // A dropped file skips the picker's own filter. The server checks the content as well.
+  refused.value = !types.some((t) => chosen.name.toLowerCase().endsWith(t))
+  file.value = refused.value ? null : chosen
+}
 const pages = ref<ReadPage[]>([])
 const total = ref(0)
 const source = ref('')  // The file the results came from.
@@ -74,9 +86,12 @@ function download() {
   <div class="stack"><h1>Image to text</h1><p class="muted">Get the text out of a PDF or picture. Files and results are not stored.</p></div>
 
   <form class="panel stack" @submit.prevent="read">
-    <label>File<span class="hint">PDF, PNG, JPEG, WebP, TIFF or BMP</span>
-      <input type="file" required :disabled="state === 'reading'" accept=".pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,.bmp" @change="file = ($event.target as HTMLInputElement).files?.[0] ?? null" />
+    <label class="drop" :class="{ dragging, off: state === 'reading' }" @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="choose($event.dataTransfer?.files[0])">
+      <input type="file" :disabled="state === 'reading'" :accept="types.join()" @change="choose(($event.target as HTMLInputElement).files?.[0])" />
+      <Icon name="file" :size="32" />
+      <span><strong>{{ file ? file.name : 'Drop a file here, or click to choose one' }}</strong><span class="hint">{{ file ? `${bytes(file.size)}. Click to choose a different file.` : 'PDF, PNG, JPEG, WebP, TIFF or BMP' }}</span></span>
     </label>
+    <p v-if="refused" class="notice" role="alert">That kind of file cannot be read. Choose a PDF or a picture.</p>
     <div class="row">
       <button v-if="state === 'reading'" type="button" @click="stop">Stop</button>
       <button v-else class="primary" :disabled="!file">Extract text</button>
@@ -106,6 +121,13 @@ function download() {
 </template>
 
 <style scoped>
+.drop { position: relative; display: flex; align-items: center; gap: 16px; padding: 24px 20px; border: 2px dashed var(--line); border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
+.drop > svg { color: var(--accent); }
+.drop .hint { display: block; }
+.drop input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.drop:hover, .drop.dragging { border-color: var(--accent); background: var(--sunken); }
+.drop:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.drop.off { opacity: 0.6; cursor: default; }
 .progress { gap: 8px; }
 progress { width: 100%; height: 8px; accent-color: var(--accent); }
 </style>

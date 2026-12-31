@@ -16,7 +16,7 @@ An app may also name a model, if an admin allowed it for that API key.
 - `backend/app/worker.py`: runs agents from the Postgres queue, and deletes old data
 - `backend/migrations/`, `backend/tests/`, `scripts/`
 - `frontend/src/views/`: one file per page
-- `frontend/src/tools.ts`: the **Tools** section of the sidebar, for features people use directly. To add one, add its page, its route under `/tools/` and a line here. These are not the agent tools in `backend/app/tools/`
+- `frontend/src/tools.ts`: the **Tools** section of the sidebar, for features people use directly. To add one, add its page, its route under `/tools/` and a line here with an icon from `components/Icon.vue`. These are not the agent tools in `backend/app/tools/`
 
 `.claude/agents/` helps build this project. `backend/app/runtime/` runs agents inside the product. They are unrelated.
 

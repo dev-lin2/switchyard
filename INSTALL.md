@@ -91,7 +91,7 @@ Copy or download the text before you leave, because it is not saved. Compare it 
 
 ### Give someone else an account
 
-Click **Access**, then **Add person**. Choose **Viewer** for people who only need the tools, and **Admin** for people who may change settings.
+Click **Access**, then **People**, then **Add person**. Choose **Viewer** for people who only need the tools, and **Admin** for people who may change settings.
 
 They must use the same computer. Opening Switchyard to other computers needs someone technical. See "Opening it to other computers" in [README.md](README.md).
 
@@ -99,7 +99,7 @@ They must use the same computer. Opening Switchyard to other computers needs som
 
 1. Find one at https://ollama.com/library. Smaller is faster. On an ordinary laptop, stay under about 5 GB.
 2. In a command window, type `ollama pull` and the model's name, such as `ollama pull qwen3:8b`.
-3. In Switchyard, click **Endpoints**, then **Add model**. Enter the same name and save.
+3. In Switchyard, click **Endpoints**, then **Models**, then **Add model**. Choose the model from the list and save.
 
 It then appears in the list on the Chat page.
 

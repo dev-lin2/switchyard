@@ -18,7 +18,7 @@ const stop = () => cancel.run(async () => { Object.assign(data.value!, await api
 
 <template>
   <div class="row between">
-    <div class="row"><h1>Run {{ id }}</h1><StatusPill v-if="data" :status="data.status" /></div>
+    <div class="row"><RouterLink to="/agents" class="back">Agents</RouterLink><h1>Run {{ id }}</h1><StatusPill v-if="data" :status="data.status" /></div>
     <button v-if="isAdmin() && data && ['queued', 'running'].includes(data.status)" class="danger" :disabled="cancel.busy.value" @click="stop">Cancel run</button>
   </div>
   <p v-if="load.error.value || cancel.error.value" class="notice" role="alert">{{ load.error.value || cancel.error.value }}</p>
@@ -48,6 +48,7 @@ const stop = () => cancel.run(async () => { Object.assign(data.value!, await api
 </template>
 
 <style scoped>
+.back { flex-basis: 100%; }
 .steps { margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .steps li { padding: 14px 20px; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
 .steps li:last-child { border: 0; }

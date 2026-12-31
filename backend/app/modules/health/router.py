@@ -1,17 +1,17 @@
 import asyncio
 import secrets
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select, text
+from sqlalchemy import and_, func, select, text
 
 from app.core.config import get_config
 from app.core.db import now
 from app.core.errors import AppError
 from app.modules.agents.models import Run
 from app.modules.auth.deps import CurrentUser, Db
-from app.modules.endpoints.models import Provider, RequestLog
+from app.modules.endpoints.models import IS_PROBLEM, Provider, RequestLog
 from app.modules.settings.service import get_value, put_value
 from app.providers.registry import build_provider
 
@@ -63,21 +63,32 @@ async def _provider_status(row: Provider) -> dict:
     return out
 
 
+async def _by_hour(db, since: datetime) -> list[dict]:
+    """24 one-hour steps, oldest first. Written with filters so it runs on Postgres and SQLite."""
+    starts = [since + timedelta(hours=i) for i in range(24)]
+    columns = []
+    for start in starts:
+        inside = and_(RequestLog.created_at > start, RequestLog.created_at <= start + timedelta(hours=1))
+        columns += [func.count().filter(inside), func.count().filter(inside, IS_PROBLEM)]
+    counts = (await db.execute(select(*columns).where(RequestLog.created_at > since))).one()
+    return [{"start": s, "total": counts[i * 2], "problems": counts[i * 2 + 1]} for i, s in enumerate(starts)]
+
+
 @router.get("/api/health/overview")
 async def overview(_: CurrentUser, db: Db):
     providers = (await db.scalars(select(Provider).where(Provider.enabled).order_by(Provider.name))).all()
     host = await get_value(db, "host_metrics")
     runs = dict((await db.execute(select(Run.status, func.count()).group_by(Run.status))).all())
-    since = now() - timedelta(hours=24)
+    until = now()
+    since = until - timedelta(hours=24)
     totals = (
         await db.execute(
-            select(
-                func.count(),
-                func.count().filter(RequestLog.status.not_in(("ok", "cancelled"))),
-                func.avg(RequestLog.duration_ms),
-            ).where(RequestLog.created_at > since)
+            select(func.count(), func.count().filter(IS_PROBLEM), func.avg(RequestLog.duration_ms)).where(
+                RequestLog.created_at > since
+            )
         )
     ).one()
+    hours = await _by_hour(db, since)
     db_bytes = None
     if db.bind.dialect.name == "postgresql":
         db_bytes = await db.scalar(text("SELECT pg_database_size(current_database())"))
@@ -91,6 +102,6 @@ async def overview(_: CurrentUser, db: Db):
             "queued": runs.get("queued", 0),
             "running": runs.get("running", 0) + runs.get("cancelling", 0),
         },
-        "requests_24h": {"total": totals[0], "problems": totals[1], "avg_ms": int(totals[2] or 0)},
+        "requests_24h": {"total": totals[0], "problems": totals[1], "avg_ms": int(totals[2] or 0), "hours": hours},
         "database_bytes": db_bytes,
     }

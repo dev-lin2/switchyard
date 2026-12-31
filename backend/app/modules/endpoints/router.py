@@ -6,10 +6,12 @@ from sqlalchemy import select
 from app.core.errors import AppError, not_found
 from app.core.security import encrypt
 from app.modules.auth.deps import Admin, CurrentUser, Db
-from app.modules.endpoints.models import Endpoint, Model, Provider, RequestLog
+from app.modules.endpoints.models import IS_PROBLEM, Endpoint, Model, Provider, RequestLog
 from app.modules.endpoints.schemas import (
     EndpointIn,
     EndpointOut,
+    LogFilters,
+    LogResult,
     ModelIn,
     ModelOut,
     ProviderIn,
@@ -143,9 +145,30 @@ async def update_endpoint(task: Task, body: EndpointIn, _: Admin, db: Db):
 # Request logs
 
 
+@router.get("/logs/filters", response_model=LogFilters)
+async def log_filters(_: CurrentUser, db: Db):
+    """The values that appear in the logs, for the filter lists."""
+    sources = await db.scalars(select(RequestLog.source).distinct().order_by(RequestLog.source))
+    models = await db.scalars(select(RequestLog.model).distinct().order_by(RequestLog.model))
+    return LogFilters(sources=sources.all(), models=models.all())
+
+
 @router.get("/logs", response_model=list[RequestLogOut])
-async def list_logs(_: CurrentUser, db: Db, before: int | None = None):
+async def list_logs(
+    _: CurrentUser,
+    db: Db,
+    before: int | None = None,
+    source: str | None = None,
+    model: str | None = None,
+    result: LogResult | None = None,
+):
     query = select(RequestLog).order_by(RequestLog.id.desc()).limit(100)
     if before:
         query = query.where(RequestLog.id < before)
+    if source:
+        query = query.where(RequestLog.source == source)
+    if model:
+        query = query.where(RequestLog.model == model)
+    if result:
+        query = query.where(IS_PROBLEM if result == "problem" else RequestLog.status == result)
     return (await db.scalars(query)).all()

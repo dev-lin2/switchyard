@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, streamEvents, type ChatEvent, type ChatMessage, type ChatModel, type Conversation } from '../api'
+import Logo from '../components/Logo.vue'
 import AnswerText from '../components/AnswerText.vue'
 import FormDialog from '../components/FormDialog.vue'
 import { duration, useAction } from '../util'
@@ -220,6 +221,7 @@ async function remove() {
         <div class="column">
           <p v-if="loaded && !models.length" class="notice warn">No chat model is available yet. An admin can add one under Endpoints.</p>
           <div v-else-if="loaded && openId === null && !messages.length" class="empty">
+            <span class="mark"><Logo :size="40" /></span>
             <h2>What would you like to ask?</h2>
             <p class="muted">Pick a model at the top right. You can switch at any time to compare answers.</p>
           </div>
@@ -236,7 +238,7 @@ async function remove() {
               <template v-else>
                 <p v-if="m.status === 'failed'" class="notice" role="alert">{{ m.error }}</p>
                 <p v-if="m.status === 'truncated'" class="notice warn">The answer reached the model's output limit and was cut off.</p>
-                <p class="muted small num">{{ m.model }}<template v-if="m.duration_ms"> · {{ duration(m.duration_ms) }}</template><template v-if="m.status === 'stopped'"> · Stopped</template></p>
+                <p class="muted small num">{{ m.model }}<template v-if="m.duration_ms">, {{ duration(m.duration_ms) }}</template><template v-if="m.status === 'stopped'">, stopped</template></p>
               </template>
             </article>
           </template>
@@ -285,6 +287,7 @@ header select { width: auto; max-width: 240px; padding: 4px 8px; }
 .scroll .column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .empty { padding-top: 14vh; display: grid; gap: 6px; }
 .empty h2 { font-size: 22px; }
+.mark { display: grid; place-items: center; width: 60px; height: 60px; background: var(--rail); border-radius: 8px; margin-bottom: 10px; }
 .question { justify-self: end; max-width: 85%; background: var(--sunken); border-radius: 10px; padding: 10px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .reply { min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 summary { cursor: pointer; color: var(--muted); font-size: 14px; }

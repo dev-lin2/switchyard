@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" role="img" aria-label="Switchyard. One place for your AI models.">
+  <rect width="960" height="240" fill="#0d3550"/>
+  <g fill="none" stroke="#2f6485" stroke-width="5" stroke-linecap="round">
+    <path d="M560 120h400"/>
+    <path d="M600 120c50 0 40-72 90-72h270"/><path d="M640 120c40 0 30-36 70-36h250"/>
+    <path d="M640 120c40 0 30 36 70 36h250"/><path d="M600 120c50 0 40 72 90 72h270"/>
+  </g>
+  <path d="M560 120h40c50 0 40 72 90 72h270" fill="none" stroke="#f5bd13" stroke-width="6" stroke-linecap="round"/>
+  <g transform="translate(64 72) scale(3)" fill="none" stroke-width="3.6" stroke-linecap="round">
+    <path stroke="#9cc7e0" d="M19 10h8M5 22h8"/><path stroke="#f5bd13" d="M5 10h4c8 0 6 12 14 12h4"/>
+  </g>
+  <g fill="#fff" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif">
+    <text x="184" y="124" font-size="54" font-weight="700">Switchyard</text>
+    <text x="186" y="162" font-size="22" fill="#b9d3e2">One place for your AI models</text>
+  </g>
+</svg>

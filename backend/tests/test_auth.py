@@ -13,6 +13,7 @@ async def test_everything_needs_sign_in(client):
         "/api/chat/conversations",
         "/api/runs",
         "/api/logs",
+        "/api/logs/filters",
         "/api/settings",
         "/api/health/overview",
     ):

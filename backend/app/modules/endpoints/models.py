@@ -63,3 +63,6 @@ class RequestLog(Base):
     duration_ms: Mapped[int]
     prompt_tokens: Mapped[int] = mapped_column(default=0)
     completion_tokens: Mapped[int] = mapped_column(default=0)
+
+
+IS_PROBLEM = RequestLog.status.not_in(("ok", "cancelled"))

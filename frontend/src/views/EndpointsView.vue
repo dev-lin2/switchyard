@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { api, isAdmin, type Endpoint, type Model, type Provider } from '../api'
+import EmptyState from '../components/EmptyState.vue'
 import FormDialog from '../components/FormDialog.vue'
 import StatusPill from '../components/StatusPill.vue'
+import Tabs, { useTab } from '../components/Tabs.vue'
 import { taskLabel, useAction } from '../util'
 
 const endpoints = ref<Endpoint[]>([])
@@ -10,10 +12,17 @@ const models = ref<Model[]>([])
 const providers = ref<Provider[]>([])
 const types = ref<string[]>([])
 const page = useAction()
+const loaded = ref(false)
+const tab = useTab(['tasks', 'models', 'servers'])
+const tabs = computed(() => [
+  { id: 'tasks', label: 'Tasks', count: endpoints.value.length }, { id: 'models', label: 'Models', count: models.value.length },
+  { id: 'servers', label: 'Model servers', count: providers.value.length },
+])
 const load = () => page.run(async () => {
   [endpoints.value, models.value, providers.value, types.value] = await Promise.all([
     api('GET', '/endpoints'), api('GET', '/models'), api('GET', '/providers'), api('GET', '/provider-types'),
   ])
+  loaded.value = true
 })
 onMounted(load)
 const modelName = (id: number | null) => models.value.find((m) => m.id === id)?.name ?? 'No model chosen'
@@ -25,6 +34,14 @@ const editing = ref<'endpoint' | 'model' | 'provider' | null>(null)
 const form = reactive<any>({})
 const save = useAction()
 const installed = ref<string[]>([])
+const lookup = ref<'loading' | 'done' | 'failed'>('done')
+const typing = ref(false)  // Typing a name instead of picking an installed model.
+// Models on the chosen server that have not been added yet, plus the one being edited.
+const choices = computed(() => {
+  const taken = models.value.filter((m) => m.provider_id === form.provider_id && m.id !== form.id).map((m) => m.name)
+  const names = installed.value.map((n) => n.replace(/:latest$/, '')).filter((n) => !taken.includes(n) && !taken.includes(`${n}:latest`))
+  return form.id && form.name && !names.includes(form.name) ? [form.name, ...names] : names
+})
 
 function open(kind: 'endpoint' | 'model' | 'provider', item: object) {
   for (const key of Object.keys(form)) delete form[key]
@@ -34,7 +51,18 @@ function open(kind: 'endpoint' | 'model' | 'provider', item: object) {
   if (kind === 'model') loadInstalled()
 }
 async function loadInstalled() {
-  installed.value = await api<string[]>('GET', `/providers/${form.provider_id}/installed-models`).catch(() => [])
+  const id = form.provider_id
+  installed.value = []
+  lookup.value = 'loading'
+  const found = await api<string[]>('GET', `/providers/${id}/installed-models`).catch(() => null)
+  if (id !== form.provider_id) return  // Another server was chosen meanwhile.
+  installed.value = found ?? []
+  lookup.value = found ? 'done' : 'failed'
+  typing.value = !choices.value.length
+}
+function changeServer() {
+  form.name = ''
+  loadInstalled()
 }
 const newModel = () => open('model', {
   provider_id: providers.value[0]?.id, name: '', num_ctx: 8192, num_predict: 2048, temperature: null,
@@ -74,8 +102,10 @@ async function test(p: Provider) {
   <h1>Endpoints</h1>
   <p v-if="page.error.value" class="notice" role="alert">{{ page.error.value }}</p>
 
-  <section class="stack">
-    <div><h2>Tasks</h2><p class="muted">Apps call a task. You choose which model answers it.</p></div>
+  <Tabs :tabs="tabs" :current="tab" label="Endpoints" />
+
+  <section v-if="tab === 'tasks'" class="stack">
+    <p class="muted">Apps call a task. You choose which model answers it.</p>
     <div class="table"><table>
       <thead><tr><th>Task</th><th>Address</th><th>Model</th><th>Status</th><th></th></tr></thead>
       <tbody>
@@ -90,16 +120,16 @@ async function test(p: Provider) {
     </table></div>
   </section>
 
-  <section class="stack">
+  <section v-if="tab === 'models'" class="stack">
     <div class="row between">
-      <h2>Models</h2>
-      <button v-if="isAdmin()" :disabled="!providers.length" @click="newModel">Add model</button>
+      <p class="muted">The models Switchyard may use, and the limits for each.</p>
+      <button v-if="isAdmin()" class="primary" :disabled="!providers.length" @click="newModel">Add model</button>
     </div>
-    <div class="table"><table>
-      <thead><tr><th>Model</th><th>Server</th><th>Context</th><th>Max output</th><th>Stays loaded</th><th>At once</th><th>Status</th><th></th></tr></thead>
+    <div class="table"><table v-if="models.length">
+      <thead><tr><th>Model</th><th v-if="providers.length > 1">Server</th><th>Context</th><th>Max output</th><th>Stays loaded</th><th>At once</th><th>Status</th><th></th></tr></thead>
       <tbody>
         <tr v-for="m in models" :key="m.id">
-          <td><code>{{ m.name }}</code></td><td>{{ providerName(m.provider_id) }}</td>
+          <td class="nowrap"><strong>{{ m.name }}</strong></td><td v-if="providers.length > 1" class="nowrap">{{ providerName(m.provider_id) }}</td>
           <td class="num">{{ m.num_ctx.toLocaleString() }}</td><td class="num">{{ m.num_predict.toLocaleString() }}</td>
           <td>{{ m.keep_alive === '-1' ? 'Always' : m.keep_alive === '0' ? 'No' : m.keep_alive }}</td>
           <td class="num">{{ m.max_concurrent }}</td>
@@ -109,14 +139,13 @@ async function test(p: Provider) {
             <button class="small danger" @click="remove('models', m.id, m.name)">Delete</button>
           </template></td>
         </tr>
-        <tr v-if="!models.length"><td colspan="8" class="muted">No models yet.</td></tr>
       </tbody>
-    </table></div>
+    </table><EmptyState v-else-if="loaded" title="No models yet">Add a model that is installed on one of your servers. Then choose it for a task.</EmptyState></div>
   </section>
 
-  <section class="stack">
-    <div class="row between"><h2>Model servers</h2><button v-if="isAdmin()" @click="newProvider">Add server</button></div>
-    <div class="table"><table>
+  <section v-if="tab === 'servers'" class="stack">
+    <div class="row between"><p class="muted">The programs that run your models, such as Ollama.</p><button v-if="isAdmin()" class="primary" @click="newProvider">Add server</button></div>
+    <div class="table"><table v-if="providers.length">
       <thead><tr><th>Name</th><th>Type</th><th>URL</th><th>Status</th><th></th></tr></thead>
       <tbody>
         <tr v-for="p in providers" :key="p.id">
@@ -129,9 +158,8 @@ async function test(p: Provider) {
             <button class="small danger" @click="remove('providers', p.id, p.name)">Delete</button>
           </template></td>
         </tr>
-        <tr v-if="!providers.length"><td colspan="5" class="muted">No model servers yet.</td></tr>
       </tbody>
-    </table></div>
+    </table><EmptyState v-else-if="loaded" title="No model servers yet">Add the address of a program that runs models, such as Ollama on this computer.</EmptyState></div>
   </section>
 
   <FormDialog v-if="editing === 'endpoint'" :title="`Edit ${taskLabel(form.task)}`" :busy="save.busy.value" :error="save.error.value" @save="submit" @close="editing = null">
@@ -141,9 +169,15 @@ async function test(p: Provider) {
   </FormDialog>
 
   <FormDialog v-if="editing === 'model'" :title="form.id ? 'Edit model' : 'Add model'" :busy="save.busy.value" :error="save.error.value" @save="submit" @close="editing = null">
-    <label>Server<select v-model="form.provider_id" @change="loadInstalled"><option v-for="p in providers" :key="p.id" :value="p.id">{{ p.name }}</option></select></label>
-    <label>Model name<span class="hint">{{ installed.length ? `${installed.length} models installed on this server. Pick one or type a name.` : 'Type the exact name used by the server.' }}</span>
-      <input v-model="form.name" list="installed" required /><datalist id="installed"><option v-for="n in installed" :key="n" :value="n" /></datalist></label>
+    <label>Server<select v-model="form.provider_id" @change="changeServer"><option v-for="p in providers" :key="p.id" :value="p.id">{{ p.name }}</option></select></label>
+    <p v-if="lookup === 'loading'" class="muted" role="status">Looking up the models on this server...</p>
+    <template v-else>
+      <label v-if="!typing">Model<span class="hint">Installed on this server and not added yet.</span>
+        <select v-model="form.name" required><option value="" disabled>Choose a model</option><option v-for="n in choices" :key="n">{{ n }}</option></select></label>
+      <label v-else>Model name<span class="hint">{{ lookup === 'failed' ? 'This server could not be reached, so type the exact name it uses.' : choices.length ? 'Type the exact name used by the server.' : 'Every installed model is already added. Install another one, or type its exact name.' }}</span>
+        <input v-model="form.name" required /></label>
+      <div v-if="choices.length"><button type="button" class="small" @click="typing = !typing">{{ typing ? 'Choose from installed models' : 'Type a name instead' }}</button></div>
+    </template>
     <div class="grid">
       <label>Context length<span class="hint">Tokens. More uses more RAM.</span><input v-model.number="form.num_ctx" type="number" min="512" required /></label>
       <label>Max output tokens<span class="hint">Longer answers are cut off.</span><input v-model.number="form.num_predict" type="number" min="1" required /></label>

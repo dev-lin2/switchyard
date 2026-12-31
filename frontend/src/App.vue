@@ -1,6 +1,32 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { api, isAdmin, session } from './api'
+import Icon, { type IconName } from './components/Icon.vue'
+import Logo from './components/Logo.vue'
+import { setTheme, theme, themes } from './theme'
 import { tools } from './tools'
+
+const pages: { name: string; path: string; icon: IconName; admin?: boolean }[] = [
+  { name: 'Overview', path: '/', icon: 'overview' },
+  { name: 'Endpoints', path: '/endpoints', icon: 'endpoints' },
+  { name: 'Agents', path: '/agents', icon: 'agents' },
+  { name: 'Request logs', path: '/logs', icon: 'logs' },
+  { name: 'Access', path: '/access', icon: 'access', admin: true },
+  { name: 'Settings', path: '/settings', icon: 'settings' },
+]
+const groups = computed(() => [
+  { name: 'Tools', links: tools },
+  { name: 'Manage', links: pages.filter((p) => !p.admin || isAdmin()) },
+])
+const route = useRoute()
+const isHere = (path: string) => (path === '/' ? route.path === '/' : route.path.startsWith(path) || (path === '/agents' && route.path.startsWith('/runs')))
+
+const open = ref(false)  // The menu on small screens
+watch(() => route.path, () => { open.value = false })
+
+const nextTheme = computed(() => themes[(themes.findIndex((t) => t.id === theme.value) + 1) % themes.length])
+const themeLabel = computed(() => themes.find((t) => t.id === theme.value)!.label)
 
 async function signOut() {
   await api('POST', '/auth/logout').catch(() => null)
@@ -10,22 +36,19 @@ async function signOut() {
 
 <template>
   <div v-if="session.user" class="layout">
-    <aside class="side">
-      <div class="brand">Switchyard</div>
+    <aside class="side" :class="{ open }">
+      <div class="brand"><Logo />Switchyard
+        <button class="icon menu" :aria-expanded="open" aria-label="Menu" @click="open = !open"><Icon name="menu" /></button></div>
       <nav aria-label="Main">
-        <p class="group">Tools</p>
-        <RouterLink v-for="t in tools" :key="t.path" :to="t.path" :class="{ 'router-link-exact-active': $route.path.startsWith(t.path) }">{{ t.name }}</RouterLink>
-        <p class="group">Manage</p>
-        <RouterLink to="/">Health</RouterLink>
-        <RouterLink to="/endpoints">Endpoints</RouterLink>
-        <RouterLink to="/agents">Agents</RouterLink>
-        <RouterLink to="/logs">Request logs</RouterLink>
-        <RouterLink v-if="isAdmin()" to="/access">Access</RouterLink>
-        <RouterLink to="/settings">Settings</RouterLink>
+        <template v-for="g in groups" :key="g.name">
+          <p class="group">{{ g.name }}</p>
+          <RouterLink v-for="l in g.links" :key="l.path" :to="l.path" :class="{ here: isHere(l.path) }"><Icon :name="l.icon" />{{ l.name }}</RouterLink>
+        </template>
       </nav>
       <div class="account">
-        <span>{{ session.user.email }}<br />{{ isAdmin() ? 'Admin' : 'Viewer' }}</span>
-        <button class="small" @click="signOut">Sign out</button>
+        <div class="who"><span :title="session.user.email">{{ session.user.email }}</span>{{ isAdmin() ? 'Admin' : 'Viewer' }}</div>
+        <button class="icon" :title="`Theme: ${themeLabel}. Click for: ${nextTheme.label}`" :aria-label="`Theme: ${themeLabel}. Change to: ${nextTheme.label}`" @click="setTheme(nextTheme.id)"><Icon :name="theme" /></button>
+        <button class="icon" title="Sign out" aria-label="Sign out" @click="signOut"><Icon name="signout" /></button>
       </div>
     </aside>
     <main :class="{ full: $route.meta.full }"><RouterView /></main>

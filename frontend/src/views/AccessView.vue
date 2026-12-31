@@ -1,15 +1,20 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { api, session, type ApiKey, type Model, type User } from '../api'
+import EmptyState from '../components/EmptyState.vue'
 import FormDialog from '../components/FormDialog.vue'
 import StatusPill from '../components/StatusPill.vue'
+import Tabs, { useTab } from '../components/Tabs.vue'
 import { taskLabel, useAction, when } from '../util'
 
 const keys = ref<ApiKey[]>([])
 const users = ref<User[]>([])
 const models = ref<Model[]>([])
 const page = useAction()
-const load = () => page.run(async () => { [keys.value, users.value, models.value] = await Promise.all([api('GET', '/keys'), api('GET', '/users'), api('GET', '/models')]) })
+const loaded = ref(false)
+const tab = useTab(['keys', 'people'])
+const tabs = computed(() => [{ id: 'keys', label: 'API keys', count: keys.value.length }, { id: 'people', label: 'People', count: users.value.length }])
+const load = () => page.run(async () => { [keys.value, users.value, models.value] = await Promise.all([api('GET', '/keys'), api('GET', '/users'), api('GET', '/models')]); loaded.value = true })
 onMounted(load)
 
 const dialog = ref<'key' | 'user' | null>(null)
@@ -58,26 +63,26 @@ async function patch(user: User, change: object) {
 <template>
   <h1>Access</h1>
   <p v-if="page.error.value" class="notice" role="alert">{{ page.error.value }}</p>
-  <section class="stack">
-    <div class="row between"><div><h2>API keys</h2><p class="muted">One for each app that calls the gateway.</p></div><button class="primary" @click="open('key')">Create API key</button></div>
+  <Tabs :tabs="tabs" :current="tab" label="Access" />
+  <section v-if="tab === 'keys'" class="stack">
+    <div class="row between"><p class="muted">Create one for each app that uses Switchyard.</p><button class="primary" @click="open('key')">Create API key</button></div>
     <div v-if="created" class="notice good stack">
       <p><strong>Copy this key now.</strong> It will not be shown again.</p>
       <div class="row"><code style="overflow-wrap: anywhere">{{ created }}</code><button class="small" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button><button class="small" @click="created = ''">Done</button></div>
     </div>
-    <div class="table"><table>
+    <div class="table"><table v-if="keys.length">
       <thead><tr><th>Name</th><th>Key</th><th>Can use</th><th>Per minute</th><th>Last used</th><th>Status</th><th></th></tr></thead>
       <tbody>
         <tr v-for="k in keys" :key="k.id">
-          <td><strong>{{ k.name }}</strong></td><td><code>{{ k.prefix }}...</code></td><td>{{ allowed(k) }}</td>
-          <td class="num">{{ k.rate_limit_per_minute }}</td><td>{{ when(k.last_used_at) }}</td><td><StatusPill :status="k.revoked_at ? 'Revoked' : 'Active'" /></td>
+          <td class="nowrap"><strong>{{ k.name }}</strong></td><td><code>{{ k.prefix }}...</code></td><td>{{ allowed(k) }}</td>
+          <td class="num">{{ k.rate_limit_per_minute }}</td><td class="nowrap">{{ when(k.last_used_at) }}</td><td><StatusPill :status="k.revoked_at ? 'Revoked' : 'Active'" /></td>
           <td class="actions"><template v-if="!k.revoked_at"><button class="small" @click="open('key', k)">Edit</button><button class="small danger" @click="revoke(k)">Revoke</button></template></td>
         </tr>
-        <tr v-if="!keys.length"><td colspan="7" class="muted">No API keys yet.</td></tr>
       </tbody>
-    </table></div>
+    </table><EmptyState v-else-if="loaded" title="No API keys yet">An app needs a key to use Switchyard. People who only use Chat do not.</EmptyState></div>
   </section>
-  <section class="stack">
-    <div class="row between"><div><h2>People</h2><p class="muted">Everyone can chat. Only admins change settings. Viewers can see the rest, including agent runs.</p></div><button @click="open('user')">Add person</button></div>
+  <section v-if="tab === 'people'" class="stack">
+    <div class="row between"><p class="muted">Everyone can chat. Only admins change settings. Viewers can see the rest, including agent runs.</p><button class="primary" @click="open('user')">Add person</button></div>
     <div class="table"><table>
       <thead><tr><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead>
       <tbody><tr v-for="u in users" :key="u.id">

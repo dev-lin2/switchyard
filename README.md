@@ -1,3 +1,5 @@
+![Switchyard](docs/images/banner.svg)
+
 # Switchyard
 
 One place to connect your apps to AI models, run agents, and see what is happening.
@@ -14,9 +16,9 @@ python3 scripts/init_env.py you@example.com     # prints your admin password
 docker compose up -d --build
 ```
 
-Open http://localhost:8000 and sign in. OCR works right away. For chat, go to **Endpoints**, add a model you have pulled, then choose it for the General chat task.
+Open http://localhost:8000 and sign in. OCR works right away. For chat, go to **Endpoints**, then **Models**, and add one you have pulled, then choose it for the General chat task.
 
-To show the computer's RAM and disk on the Health page, keep this running outside Docker (it needs [uv](https://docs.astral.sh/uv/)):
+To show the computer's RAM and disk on the Overview page, keep this running outside Docker (it needs [uv](https://docs.astral.sh/uv/)):
 
 ```bash
 uv run scripts/host_metrics.py

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { statusLabel } from '../util'
 
 const props = defineProps<{ status: string }>()
 const tone = computed(() => {
@@ -8,10 +9,6 @@ const tone = computed(() => {
   if (['cancelled', 'Off', 'Revoked'].includes(props.status)) return ''
   return 'bad'
 })
-const label = computed(() => {
-  const text = props.status.replaceAll('_', ' ')
-  return text.charAt(0).toUpperCase() + text.slice(1)
-})
 </script>
 
-<template><span class="pill" :class="tone">{{ label }}</span></template>
+<template><span class="pill" :class="tone">{{ statusLabel(status) }}</span></template>

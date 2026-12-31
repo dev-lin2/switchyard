@@ -6,7 +6,7 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/login', component: () => import('./views/LoginView.vue'), meta: { public: true } },
-    { path: '/', component: () => import('./views/HealthView.vue') },
+    { path: '/', component: () => import('./views/OverviewView.vue') },
     { path: '/tools/chat/:id(\\d+)?', component: () => import('./views/ChatView.vue'), meta: { full: true } },
     { path: '/tools/image-to-text', component: () => import('./views/ImageToTextView.vue') },
     { path: '/chat/:id(\\d+)?', redirect: (to) => `/tools${to.path}` },  // Old address

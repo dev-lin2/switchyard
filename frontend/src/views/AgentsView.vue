@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, isAdmin, type Agent, type Model, type Run, type Tool } from '../api'
+import EmptyState from '../components/EmptyState.vue'
 import FormDialog from '../components/FormDialog.vue'
 import StatusPill from '../components/StatusPill.vue'
 import { useAction, usePolling, when } from '../util'
@@ -58,7 +59,7 @@ const submitRun = () => save.run(async () => {
   </div>
   <p v-if="page.error.value || runsError" class="notice" role="alert">{{ page.error.value || runsError }}</p>
 
-  <section class="table"><table>
+  <section class="table"><table v-if="agents.length">
     <thead><tr><th>Agent</th><th>Model</th><th>Tools</th><th>Step limit</th><th>Status</th><th></th></tr></thead>
     <tbody>
       <tr v-for="a in agents" :key="a.id">
@@ -70,9 +71,8 @@ const submitRun = () => save.run(async () => {
           <button class="small" @click="edit(a)">Edit</button>
         </template></td>
       </tr>
-      <tr v-if="!agents.length"><td colspan="6" class="muted">No agents yet. An agent needs a model that supports tools, so an OCR model will not work here.</td></tr>
     </tbody>
-  </table></section>
+  </table><EmptyState v-else-if="!page.busy.value" title="No agents yet">An agent works through a task in steps, using tools you allow. It needs a model that supports tools, so an OCR model will not work here.</EmptyState></section>
 
   <section class="stack">
     <h2>Recent runs</h2>
