@@ -26,6 +26,7 @@ Run backend commands from `backend/`, and frontend commands from `frontend/`.
 
 - Tests while working: `uv run pytest`
 - All tests plus endpoint coverage, before committing: `uv run pytest -n 5 --cov`
+- GitHub runs lint, all tests (SQLite and Postgres), migrations and the UI build on every push: `.github/workflows/tests.yml`
 - Lint and format: `uv run ruff check .` and `uv run ruff format .`
 - New migration, against a running Postgres: `uv run alembic revision --autogenerate -m "what changed"`
 - UI type check and build: `npm run build`

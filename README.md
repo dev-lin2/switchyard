@@ -2,6 +2,8 @@
 
 # Switchyard
 
+[![Tests](https://github.com/dev-lin2/switchyard/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/dev-lin2/switchyard/actions/workflows/tests.yml)
+
 One place to connect your apps to AI models, run agents, and see what is happening.
 
 **New to this kind of software?** Follow the step-by-step guide in [INSTALL.md](INSTALL.md).
