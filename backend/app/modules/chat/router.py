@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from app.core.errors import AppError
 from app.core.limits import chat_messages
+from app.core.schemas import Id
 from app.modules.auth.deps import CurrentUser, Db
 from app.modules.chat import service
 from app.modules.chat.models import Conversation
@@ -42,14 +43,14 @@ async def list_conversations(user: CurrentUser, db: Db):
 
 
 @router.get("/conversations/{id_}", response_model=ConversationDetail)
-async def read_conversation(id_: int, user: CurrentUser, db: Db):
+async def read_conversation(id_: Id, user: CurrentUser, db: Db):
     row = await service.get_conversation(db, id_, user.id)
     messages = [MessageOut.model_validate(m) for m in await service.list_messages(db, row.id)]
     return ConversationDetail(**ConversationOut.model_validate(row).model_dump(), messages=messages)
 
 
 @router.patch("/conversations/{id_}", response_model=ConversationOut)
-async def rename_conversation(id_: int, body: ConversationPatch, user: CurrentUser, db: Db):
+async def rename_conversation(id_: Id, body: ConversationPatch, user: CurrentUser, db: Db):
     row = await service.get_conversation(db, id_, user.id)
     row.title = body.title
     await db.commit()
@@ -57,7 +58,7 @@ async def rename_conversation(id_: int, body: ConversationPatch, user: CurrentUs
 
 
 @router.delete("/conversations/{id_}", status_code=204)
-async def delete_conversation(id_: int, user: CurrentUser, db: Db):
+async def delete_conversation(id_: Id, user: CurrentUser, db: Db):
     await db.delete(await service.get_conversation(db, id_, user.id))
     await db.commit()
 
@@ -82,5 +83,5 @@ async def start_conversation(body: MessageIn, user: CurrentUser, db: Db):
 
 
 @router.post("/conversations/{id_}/messages")
-async def send_message(id_: int, body: MessageIn, user: CurrentUser, db: Db):
+async def send_message(id_: Id, body: MessageIn, user: CurrentUser, db: Db):
     return await _send(db, user, id_, body)

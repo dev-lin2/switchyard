@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from sqlalchemy import select
 
 from app.core.errors import AppError, not_found
+from app.core.schemas import Id
 from app.core.security import encrypt
 from app.modules.auth.deps import Admin, CurrentUser, Db
 from app.modules.endpoints.models import IS_PROBLEM, Endpoint, Model, Provider, RequestLog
@@ -70,7 +71,7 @@ async def create_provider(body: ProviderIn, _: Admin, db: Db):
 
 
 @router.put("/providers/{id_}", response_model=ProviderOut)
-async def update_provider(id_: int, body: ProviderIn, _: Admin, db: Db):
+async def update_provider(id_: Id, body: ProviderIn, _: Admin, db: Db):
     row = await _get(db, Provider, id_, "Provider")
     _apply_provider(row, body)
     await db.commit()
@@ -78,12 +79,12 @@ async def update_provider(id_: int, body: ProviderIn, _: Admin, db: Db):
 
 
 @router.delete("/providers/{id_}", status_code=204)
-async def delete_provider(id_: int, _: Admin, db: Db):
+async def delete_provider(id_: Id, _: Admin, db: Db):
     await _delete(db, await _get(db, Provider, id_, "Provider"))
 
 
 @router.get("/providers/{id_}/installed-models", response_model=list[str])
-async def installed_models(id_: int, _: Admin, db: Db):
+async def installed_models(id_: Id, _: Admin, db: Db):
     """Also serves as the connection test."""
     row = await _get(db, Provider, id_, "Provider")
     return await build_provider(row.type, row.base_url, row.api_key_encrypted).list_models()
@@ -107,7 +108,7 @@ async def create_model(body: ModelIn, _: Admin, db: Db):
 
 
 @router.put("/models/{id_}", response_model=ModelOut)
-async def update_model(id_: int, body: ModelIn, _: Admin, db: Db):
+async def update_model(id_: Id, body: ModelIn, _: Admin, db: Db):
     row = await _get(db, Model, id_, "Model")
     await _get(db, Provider, body.provider_id, "Provider")
     for key, value in body.model_dump().items():
@@ -117,7 +118,7 @@ async def update_model(id_: int, body: ModelIn, _: Admin, db: Db):
 
 
 @router.delete("/models/{id_}", status_code=204)
-async def delete_model(id_: int, _: Admin, db: Db):
+async def delete_model(id_: Id, _: Admin, db: Db):
     await _delete(db, await _get(db, Model, id_, "Model"))
 
 
@@ -157,7 +158,7 @@ async def log_filters(_: CurrentUser, db: Db):
 async def list_logs(
     _: CurrentUser,
     db: Db,
-    before: int | None = None,
+    before: Id | None = None,
     source: str | None = None,
     model: str | None = None,
     result: LogResult | None = None,

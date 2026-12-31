@@ -34,7 +34,7 @@ Everyone who signs in can use these, from the **Tools** section of the sidebar.
 
 ## Call it from your apps
 
-Create an API key under **Access**. Full reference: http://localhost:8000/docs
+Create an API key under **Access**. To see and try every call, open the Swagger page at http://localhost:8000/docs, click **Authorize** and paste the key. The page loads its viewer from the internet.
 
 ```bash
 curl http://localhost:8000/v1/ocr -H "Authorization: Bearer $KEY" -F file=@scan.pdf
@@ -48,6 +48,20 @@ curl http://localhost:8000/v1/runs/1 -H "Authorization: Bearer $KEY"
 ```
 
 Chat also works with OpenAI SDKs: set the base URL to `http://localhost:8000/v1`. It covers text, streaming and tool calls, not images. Your app runs the tools, never the gateway. If OCR returns `"complete": false`, some text is missing: raise the model's max output.
+
+### Instructions and JSON
+
+**Chat:** put instructions in a `system` message. For JSON, add OpenAI's `response_format`.
+
+**Image to text:** send `prompt` to say what you want, and `json_schema` to fix the shape of the answer. A prompt alone is not enough for an app, because models often add extra text around the JSON.
+
+```bash
+curl http://localhost:8000/v1/ocr -H "Authorization: Bearer $KEY" -F file=@invoice.pdf \
+  -F prompt="Extract the invoice details. Leave GST and totals out of items." \
+  -F json_schema='{"type":"object","properties":{"invoice_number":{"type":"string"},"total":{"type":"number"}},"required":["invoice_number","total"]}'
+```
+
+Each page's answer is in `pages[].data`. It is `null` if the model did not return valid JSON, for example because it hit its output limit. A PDF gives one answer per page, so your app combines them. The schema fixes the shape, not the facts: check important values.
 
 ### Choosing a model
 

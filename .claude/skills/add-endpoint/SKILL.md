@@ -12,4 +12,7 @@ description: Add a new task type to the public API, such as text-to-image or emb
    `seed.py` will think the database is already set up. Add the row to `seed.py` too.
 5. In the UI, add its label in `util.ts`, its address in `EndpointsView.vue`, and its scope in `AccessView.vue`.
    If people should use it directly, add a page for it to `frontend/src/tools.ts`.
-6. Test success, a missing scope and a disabled endpoint.
+6. Test success, a missing scope, a disabled endpoint and each new field.
+7. Document it for Swagger at `/docs`: a tag, a docstring, a `description` on each field, an example that works, and the answer format.
+   List its errors with `problems(...)`. Open the page and run the example. Add it to the README too.
+8. Run `uv run pytest -n 5 --cov`. Schemathesis picks up the new endpoint by itself.

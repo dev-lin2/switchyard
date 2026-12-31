@@ -64,3 +64,12 @@ async def test_logs_hold_no_file_text(admin, fake):
     await read(admin, picture())
     logs = await admin.get("/api/logs")
     assert logs.json()[0]["source"] == "image_to_text" and "PRIVATE-TEXT" not in logs.text
+
+
+async def test_a_crash_does_not_leak_details(admin, fake, monkeypatch):
+    async def crashes(self, *_):
+        raise RuntimeError("secret detail")
+        yield
+
+    monkeypatch.setattr(fake, "stream", crashes)
+    assert (await read(admin, picture()))[-1] == {"type": "error", "message": "Something went wrong. Try again."}

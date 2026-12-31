@@ -42,6 +42,17 @@ def to_tools(body: ChatIn) -> list[dict] | None:
     return [t.function.model_dump() for t in body.tools]
 
 
+def to_format(body: ChatIn) -> dict | str | None:
+    wanted = body.response_format
+    if wanted is None or wanted.type == "text":
+        return None
+    if wanted.type == "json_object":
+        return "json"
+    if wanted.json_schema is None:
+        raise AppError(422, "bad_response_format", "Add json_schema with a schema, or use the type 'json_object'.")
+    return wanted.json_schema.schema_
+
+
 def _calls_out(calls: list[ToolCall]) -> list[dict]:
     return [
         {

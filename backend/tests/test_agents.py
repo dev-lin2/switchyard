@@ -3,6 +3,7 @@ import asyncio
 import pytest
 from pydantic import BaseModel
 
+from app.core.db import engine
 from app.providers.base import ChatChunk, ToolCall
 from app.tools import registry
 from app.tools.builtin import UenArgs, check_uen_format
@@ -98,14 +99,49 @@ async def test_cancel_queued_and_running(admin, agent, monkeypatch, fake):
     assert (await admin.get(f"/api/runs/{run_id}")).json()["status"] == "cancelled"
 
 
+async def test_tool_list_shows_the_risk(client, admin):
+    tools = {t["name"]: t for t in (await admin.get("/api/tools")).json()}
+    assert tools["check_uen_format"]["risk"] == "low" and tools["check_uen_format"]["description"]
+    await admin.post("/api/auth/logout")
+    assert (await client.get("/api/tools")).status_code == 401
+
+
 async def test_apps_only_see_their_own_runs(admin, agent, make_key):
     mine, _ = await make_key("one")
     other, _ = await make_key("two")
     run_id = await start(admin, agent, mine)
     assert (await admin.get(f"/v1/runs/{run_id}", headers=mine)).status_code == 200
     assert (await admin.get(f"/v1/runs/{run_id}", headers=other)).status_code == 404
+    assert (await admin.post(f"/v1/runs/{run_id}/cancel", headers=other)).status_code == 404
+    assert (await admin.post(f"/v1/runs/{run_id}/cancel", headers=mine)).json()["status"] == "cancelled"
 
 
 @pytest.mark.parametrize("uen,valid", [("201912345K", True), ("12345678A", True), ("T08LL1234A", True), ("abc", False)])
 async def test_uen_format(uen, valid):
     assert (await check_uen_format(UenArgs(uen=uen)))["valid_format"] is valid
+
+
+async def test_agents_are_listed_and_checked(admin, agent):
+    assert [a["name"] for a in (await admin.get("/api/agents")).json()] == ["Helper"]
+    url = f"/api/agents/{agent['id']}"
+    assert (await admin.put(url, json=agent | {"tools": ["nope"]})).json()["error"]["code"] == "unknown_tool"
+    assert (await admin.put(url, json=agent | {"model_id": 999})).status_code == 404
+    assert (await admin.put("/api/agents/999", json=agent)).status_code == 404
+    assert (await admin.put(url, json=agent | {"name": "Renamed"})).json()["name"] == "Renamed"
+
+
+async def test_runs_can_be_listed_for_one_agent(admin, agent):
+    run_id = await start(admin, agent)
+    assert [r["id"] for r in (await admin.get("/api/runs")).json()] == [run_id]
+    assert [r["id"] for r in (await admin.get(f"/api/runs?agent_id={agent['id']}")).json()] == [run_id]
+    assert (await admin.get("/api/runs?agent_id=999")).json() == []
+
+
+async def test_text_the_database_cannot_store_is_explained(admin, agent, make_key):
+    """Postgres refuses null characters. SQLite, which most test runs use, accepts them."""
+    headers, _ = await make_key()
+    response = await admin.post(f"/v1/agents/{agent['id']}/runs", json={"input": "a\x00b"}, headers=headers)
+    if engine.dialect.name == "postgresql":
+        assert response.status_code == 422 and response.json()["error"]["code"] == "bad_value"
+    else:
+        assert response.status_code == 202

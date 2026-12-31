@@ -7,6 +7,7 @@ from app.core.config import get_config
 from app.core.db import now
 from app.core.errors import AppError, not_found
 from app.core.limits import login_failures
+from app.core.schemas import Id
 from app.core.security import hash_password, hash_token, new_token, verify_password
 from app.modules.auth.deps import COOKIE, Admin, CurrentUser, Db
 from app.modules.auth.models import ApiKey, Session, User
@@ -75,7 +76,7 @@ async def create_user(body: UserIn, _: Admin, db: Db):
 
 
 @router.patch("/users/{user_id}", response_model=UserOut)
-async def update_user(user_id: int, body: UserPatch, _: Admin, db: Db):
+async def update_user(user_id: Id, body: UserPatch, _: Admin, db: Db):
     user = await db.get(User, user_id)
     if user is None:
         raise not_found("User")
@@ -120,7 +121,7 @@ async def create_key(body: ApiKeyIn, _: Admin, db: Db):
 
 
 @router.put("/keys/{key_id}", response_model=ApiKeyOut)
-async def update_key(key_id: int, body: ApiKeyIn, _: Admin, db: Db):
+async def update_key(key_id: Id, body: ApiKeyIn, _: Admin, db: Db):
     """Changes what a key may do. The key itself stays the same."""
     key = await db.get(ApiKey, key_id)
     if key is None:
@@ -133,7 +134,7 @@ async def update_key(key_id: int, body: ApiKeyIn, _: Admin, db: Db):
 
 
 @router.post("/keys/{key_id}/revoke", response_model=ApiKeyOut)
-async def revoke_key(key_id: int, _: Admin, db: Db):
+async def revoke_key(key_id: Id, _: Admin, db: Db):
     key = await db.get(ApiKey, key_id)
     if key is None:
         raise not_found("API key")

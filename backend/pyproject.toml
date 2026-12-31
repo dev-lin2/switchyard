@@ -10,7 +10,15 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8", "pytest-asyncio>=0.24", "aiosqlite>=0.20", "ruff>=0.8"]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "aiosqlite>=0.20",
+    "ruff>=0.8",
+    "schemathesis>=4.36.5",
+    "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.9.0",
+]
 
 [tool.uv]
 package = false
@@ -20,6 +28,15 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]
 testpaths = ["tests"]
+
+# Used by `uv run pytest -n 5 --cov`. Fails when a line in any endpoint was never run by a test.
+[tool.coverage.run]
+include = ["app/modules/*/router.py"]
+concurrency = ["thread", "greenlet"]  # SQLAlchemy runs async database calls in greenlets.
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+skip_covered = true
 
 [tool.ruff]
 line-length = 120

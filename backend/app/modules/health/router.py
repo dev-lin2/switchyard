@@ -91,7 +91,10 @@ async def overview(_: CurrentUser, db: Db):
     hours = await _by_hour(db, since)
     db_bytes = None
     if db.bind.dialect.name == "postgresql":
-        db_bytes = await db.scalar(text("SELECT pg_database_size(current_database())"))
+        # Tests use SQLite.
+        db_bytes = await db.scalar(  # pragma: no cover
+            text("SELECT pg_database_size(current_database())")
+        )
     await db.commit()
     return {
         "host": host.value if host else None,

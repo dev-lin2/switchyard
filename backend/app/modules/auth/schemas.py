@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from app.core.schemas import Out
+from app.core.schemas import Id, Out
 
 Email = Annotated[
     str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=254, pattern=r"^[^@\s]+@[^@\s]+$")
@@ -41,7 +41,7 @@ class UserPatch(BaseModel):
 class ApiKeyIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     scopes: list[Scope] = Field(default_factory=list)
-    model_ids: list[int] = Field(default_factory=list, max_length=200, description="Models it may call by name.")
+    model_ids: list[Id] = Field(default_factory=list, max_length=200, description="Models it may call by name.")
     rate_limit_per_minute: int = Field(60, ge=1, le=10_000)
 
     @model_validator(mode="after")

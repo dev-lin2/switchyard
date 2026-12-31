@@ -66,6 +66,8 @@ class OllamaProvider(Provider):
             "keep_alive": _keep_alive(call.keep_alive),
             "stream": True,
         }
+        if call.format:
+            body["format"] = call.format
         if tools:
             body["tools"] = [{"type": "function", "function": t} for t in tools]
         try:

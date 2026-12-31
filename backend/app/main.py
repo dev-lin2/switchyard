@@ -16,10 +16,17 @@ from app.modules.image_to_text.router import router as image_to_text
 from app.modules.public.router import router as public
 from app.modules.settings.router import router as settings
 
-app = FastAPI(title="Switchyard", version="0.1.0")
+app = FastAPI(
+    title="Switchyard API",
+    version="0.1.0",
+    description="For apps that use your models. Create an API key under **Access**, click **Authorize** and try it.",
+)
 install_error_handlers(app)
-for module in (public, auth, chat, image_to_text, endpoints, agents, health, settings):
-    app.include_router(module)
+app.include_router(public)
+# The UI's own API uses session cookies and may change at any time, so the reference at /docs leaves it out.
+INTERNAL = (auth, chat, image_to_text, endpoints, agents, health, settings)
+for module in INTERNAL:
+    app.include_router(module, include_in_schema=False)
 
 # The built Vue app. Missing during backend development, when Vite serves it instead.
 static = Path(get_config().static_dir)

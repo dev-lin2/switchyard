@@ -2,13 +2,13 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
-from app.core.schemas import Out
+from app.core.schemas import Id, Out
 
 
 class AgentIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     instructions: str = Field(min_length=1, max_length=20_000)
-    model_id: int
+    model_id: Id
     tools: list[str] = Field(default_factory=list, max_length=20)
     max_steps: int = Field(10, ge=1, le=100)
     timeout_s: int = Field(600, ge=10, le=7200)

@@ -20,6 +20,7 @@ class ModelCall:
     temperature: float | None
     keep_alive: str
     timeout_s: int
+    format: dict | str | None = None  # A JSON schema the answer must follow, or "json" for any JSON.
 
 
 @dataclass

@@ -1,6 +1,7 @@
 """Every model call in the project goes through here: limits, errors and logs live in one place."""
 
 import asyncio
+import json
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -147,11 +148,46 @@ async def prepare_pages(db: AsyncSession, data: bytes) -> tuple[Target, list[str
 
 async def read_page(target: Target, image: str, number: int, source: str) -> dict:
     result = await chat(target, [Message("user", target.prompt or "Text Recognition:", [image])], source)
-    return {"page": number, "text": result.text, "complete": not result.truncated}
+    page = {"page": number, "text": result.text, "complete": not result.truncated}
+    return page | {"data": _read_json(result.text)} if target.call.format else page
 
 
-async def image_to_text(db: AsyncSession, data: bytes, source: str) -> dict:
+def _not_a_number(_: str):
+    raise ValueError("JSON has no NaN or Infinity.")
+
+
+def _read_json(text: str):
+    """The model's answer as data, or None when it is not valid JSON that can be sent on."""
+    try:
+        data = json.loads(text, parse_constant=_not_a_number)
+        json.dumps(data, ensure_ascii=False).encode()  # Fails on half characters, which cannot be sent.
+        return data
+    except (ValueError, RecursionError):
+        return None
+
+
+def _schema_from(text: str) -> dict:
+    try:
+        schema = json.loads(text, parse_constant=_not_a_number)
+    except (ValueError, RecursionError):
+        schema = None
+    if not isinstance(schema, dict) or not schema:
+        raise AppError(422, "bad_json_schema", 'json_schema must be a JSON Schema object, such as {"type": "object"}.')
+    return schema
+
+
+async def image_to_text(
+    db: AsyncSession, data: bytes, source: str, prompt: str | None = None, json_schema: str | None = None
+) -> dict:
+    """prompt replaces the admin's prompt for this file. json_schema makes each page's answer follow that shape."""
+    schema = _schema_from(json_schema) if json_schema else None
     target, images = await prepare_pages(db, data)
+    target.prompt = prompt or target.prompt
+    if schema:
+        # The engine enforces the shape but does not show it to the model, so the prompt has to.
+        ask = prompt or "Extract the information in this document."
+        target.prompt = f"{ask}\n\nReply with JSON that follows this schema:\n{json.dumps(schema, ensure_ascii=False)}"
+        target.call.format = schema
     pages = [await read_page(target, image, number, source) for number, image in enumerate(images, start=1)]
     return {
         "text": "\n\n".join(p["text"] for p in pages),

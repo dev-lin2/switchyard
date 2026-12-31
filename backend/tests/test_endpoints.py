@@ -4,7 +4,9 @@ import json
 
 from PIL import Image
 
-from app.providers.base import ChatChunk
+from app.core.db import SessionLocal
+from app.modules.endpoints.models import Endpoint
+from app.providers.base import ChatChunk, ProviderError
 
 
 def picture(size=(3000, 1000), fmt="PNG", pages=1) -> bytes:
@@ -98,3 +100,82 @@ async def test_health_and_host_metrics(admin):
     assert ok.status_code == 204
     data = (await admin.get("/api/health/overview")).json()
     assert data["host"]["hostname"] == "mac" and not data["host_stale"] and data["providers"][0]["reachable"]
+
+
+async def test_liveness_needs_no_sign_in(client):
+    response = await client.get("/health")
+    assert (response.status_code, response.json()) == (200, {"status": "ok"})
+
+
+async def test_connection_test_lists_installed_models(admin, fake, monkeypatch):
+    assert (await admin.get("/api/provider-types")).json() == ["ollama"]
+    provider = (await admin.get("/api/providers")).json()[0]
+    url = f"/api/providers/{provider['id']}"
+    assert (await admin.get(f"{url}/installed-models")).json() == ["fake-chat"]
+    assert (await admin.get("/api/providers/999/installed-models")).status_code == 404
+
+    async def unreachable(self):
+        raise ProviderError("Cannot reach it.", "provider_unreachable")
+
+    monkeypatch.setattr(fake, "list_models", unreachable)
+    response = await admin.get(f"{url}/installed-models")
+    assert response.status_code == 502 and response.json()["error"]["message"] == "Cannot reach it."
+
+
+async def test_viewers_cannot_run_the_connection_test(admin):
+    viewer = {"email": "viewer@example.com", "password": "a-long-password"}
+    provider = (await admin.get("/api/providers")).json()[0]
+    await admin.post("/api/users", json=viewer)
+    await admin.post("/api/auth/login", json=viewer)
+    assert (await admin.get(f"/api/providers/{provider['id']}/installed-models")).status_code == 403
+
+
+async def test_provider_type_is_checked_and_unused_provider_can_go(admin):
+    body = {"name": "Spare", "type": "nonsense", "base_url": "http://spare:1"}
+    assert (await admin.post("/api/providers", json=body)).json()["error"]["code"] == "unknown_provider"
+    spare = (await admin.post("/api/providers", json=body | {"type": "ollama"})).json()
+    assert (await admin.delete(f"/api/providers/{spare['id']}")).status_code == 204
+    assert spare["id"] not in [p["id"] for p in (await admin.get("/api/providers")).json()]
+
+
+async def test_missing_task_row_is_created(admin):
+    async with SessionLocal() as db:
+        await db.delete(await db.get(Endpoint, "coding"))
+        await db.commit()
+    assert (await admin.put("/api/endpoints/coding", json={"model_id": None})).status_code == 200
+    assert "coding" in [e["task"] for e in (await admin.get("/api/endpoints")).json()]
+
+
+async def test_app_can_set_the_temperature(admin, make_key, fake):
+    headers, _ = await make_key()
+    body = {"messages": [{"role": "user", "content": "hi"}], "temperature": 0.3}
+    await admin.post("/v1/chat/completions", json=body, headers=headers)
+    assert fake.seen[0][0].temperature == 0.3
+
+
+async def test_overview_explains_a_failing_server(admin, fake, monkeypatch):
+    for error, shown in ((ProviderError("Cannot reach it."), "Cannot reach it."), (KeyError("x"), "The check failed.")):
+
+        async def fails(self, error=error):
+            raise error
+
+        monkeypatch.setattr(fake, "loaded_models", fails)
+        server = (await admin.get("/api/health/overview")).json()["providers"][0]
+        assert (server["reachable"], server["error"]) == (False, shown)
+
+
+async def test_ids_too_large_for_the_database_are_refused(admin, make_key):
+    headers, _ = await make_key()
+    for id_ in (2**31, 2**63):
+        assert (await admin.get(f"/v1/runs/{id_}", headers=headers)).status_code == 422
+        assert (await admin.delete(f"/api/models/{id_}")).status_code == 422
+
+
+async def test_framework_errors_have_the_usual_shape(admin, make_key):
+    headers, _ = await make_key()
+    headers["Content-Type"] = "application/json"
+    broken = await admin.post("/v1/chat/completions", content=b"\xff", headers=headers)
+    assert (broken.status_code, broken.json()["error"]["code"]) == (400, "bad_request")
+    wrong_method = await admin.delete("/v1/chat/completions", headers=headers)
+    assert (wrong_method.status_code, wrong_method.json()["error"]["code"]) == (405, "method_not_allowed")
+    assert wrong_method.headers["allow"] == "POST"

@@ -65,7 +65,7 @@ async function patch(user: User, change: object) {
   <p v-if="page.error.value" class="notice" role="alert">{{ page.error.value }}</p>
   <Tabs :tabs="tabs" :current="tab" label="Access" />
   <section v-if="tab === 'keys'" class="stack">
-    <div class="row between"><p class="muted">Create one for each app that uses Switchyard.</p><button class="primary" @click="open('key')">Create API key</button></div>
+    <div class="row between"><p class="muted">Create one for each app that uses Switchyard. <a href="/docs" target="_blank">Open the API reference</a> to see and try every call.</p><button class="primary" @click="open('key')">Create API key</button></div>
     <div v-if="created" class="notice good stack">
       <p><strong>Copy this key now.</strong> It will not be shown again.</p>
       <div class="row"><code style="overflow-wrap: anywhere">{{ created }}</code><button class="small" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button><button class="small" @click="created = ''">Done</button></div>

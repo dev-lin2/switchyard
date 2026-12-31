@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.core.schemas import Out
+from app.core.schemas import Id, Out
 
 Task = Literal["chat", "coding", "image_to_text"]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -27,7 +27,7 @@ class ProviderOut(Out):
 
 
 class ModelIn(BaseModel):
-    provider_id: int
+    provider_id: Id
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
     num_ctx: int = Field(8192, ge=512, le=1_000_000)
     num_predict: int = Field(2048, ge=1, le=100_000)
@@ -43,7 +43,7 @@ class ModelOut(Out, ModelIn):
 
 
 class EndpointIn(BaseModel):
-    model_id: int | None
+    model_id: Id | None
     prompt: str = Field("", max_length=20_000)
     enabled: bool = True
 

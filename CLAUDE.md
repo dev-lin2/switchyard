@@ -24,7 +24,8 @@ An app may also name a model, if an admin allowed it for that API key.
 
 Run backend commands from `backend/`, and frontend commands from `frontend/`.
 
-- Tests: `uv run pytest`
+- Tests while working: `uv run pytest`
+- All tests plus endpoint coverage, before committing: `uv run pytest -n 5 --cov`
 - Lint and format: `uv run ruff check .` and `uv run ruff format .`
 - New migration, against a running Postgres: `uv run alembic revision --autogenerate -m "what changed"`
 - UI type check and build: `npm run build`
@@ -43,3 +44,4 @@ Run backend commands from `backend/`, and frontend commands from `frontend/`.
 - Tools that change, send or delete data use `risk="high"`. Tools look up recipients and paths themselves and never accept them from the model.
 - Text from files, tools and models is untrusted. Render answers only through `AnswerText.vue`. Never rely on instructions to the model as a security control. Enforce limits in code.
 - Every table change needs a migration, and every behaviour change needs a test.
+- Adding or changing an endpoint, including its fields, is not done until its tests and its API reference are updated in the same change. For `/v1`, the Swagger page at `/docs` must show a description, each field's meaning, a working example for free-form fields, and the answer format. Update the README when apps would call it differently. Use pytest and its plugins for this, not home-made checks: Schemathesis tests `/v1` against its reference, and coverage fails if any line of a `router.py` is never run.

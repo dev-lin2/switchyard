@@ -37,3 +37,10 @@ async def test_overview_counts_by_hour(admin):
     assert (data["total"], data["problems"], len(data["hours"])) == (3, 1, 24)
     assert [(h["total"], h["problems"]) for h in data["hours"][-2:]] == [(1, 0), (2, 1)]
     assert sum(h["total"] for h in data["hours"]) == 3
+
+
+async def test_older_logs_come_page_by_page(admin):
+    for model in ("a", "b", "c"):
+        await add(model=model)
+    newest = (await admin.get("/api/logs")).json()[0]
+    assert [row["model"] for row in (await admin.get(f"/api/logs?before={newest['id']}")).json()] == ["b", "a"]

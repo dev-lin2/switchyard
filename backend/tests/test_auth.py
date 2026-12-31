@@ -1,3 +1,6 @@
+import httpx
+
+
 async def test_wrong_password_then_lockout(client):
     body = {"email": "admin@example.com", "password": "nope"}
     for _ in range(5):
@@ -52,3 +55,29 @@ async def test_api_key_scope_revoke_and_rate_limit(admin, make_key):
     await admin.post(f"/api/keys/{key['id']}/revoke")
     assert (await admin.post("/v1/chat/completions", json=chat, headers=headers)).status_code == 401
     assert "key" not in (await admin.get("/api/keys")).json()[0]
+
+
+async def test_admin_changes_a_person(client, admin):
+    sign_in = {"email": "viewer@example.com", "password": "a-long-password"}
+    user = (await admin.post("/api/users", json=sign_in)).json()
+    url = f"/api/users/{user['id']}"
+    assert user["email"] in [u["email"] for u in (await admin.get("/api/users")).json()]
+    assert (await admin.patch("/api/users/999", json={"role": "admin"})).status_code == 404
+    assert (await admin.patch(url, json={"role": "admin"})).json()["role"] == "admin"
+
+    async with httpx.AsyncClient(transport=client._transport, base_url="http://test", headers=client.headers) as theirs:
+        await theirs.post("/api/auth/login", json=sign_in)
+        assert (await theirs.get("/api/auth/me")).status_code == 200
+        await admin.patch(url, json={"password": "another-long-password"})
+        assert (await theirs.get("/api/auth/me")).status_code == 401  # A new password signs them out.
+        new = sign_in | {"password": "another-long-password"}
+        assert (await theirs.post("/api/auth/login", json=new)).status_code == 200
+        assert (await admin.patch(url, json={"is_active": False})).json()["is_active"] is False
+        assert (await theirs.get("/api/auth/me")).status_code == 401
+        assert (await theirs.post("/api/auth/login", json=new)).status_code == 401
+
+
+async def test_unknown_api_keys_are_not_found(admin):
+    body = {"name": "x", "scopes": ["chat"], "model_ids": [], "rate_limit_per_minute": 1}
+    assert (await admin.put("/api/keys/999", json=body)).status_code == 404
+    assert (await admin.post("/api/keys/999/revoke")).status_code == 404

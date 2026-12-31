@@ -3,7 +3,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, BeforeValidator, StringConstraints
 
-from app.core.schemas import Out
+from app.core.schemas import Id, Out
 
 
 def without_nul(value):
@@ -34,7 +34,7 @@ class MessageIn(BaseModel):
         BeforeValidator(without_nul),
         StringConstraints(strip_whitespace=True, min_length=1, max_length=50_000),
     ]
-    model_id: int
+    model_id: Id
 
 
 class MessageOut(Out):
