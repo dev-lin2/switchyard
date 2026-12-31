@@ -58,4 +58,3 @@ services:
 
 volumes:
   db:
-    name: ai-gateway_db  # The project's old name. Keep it, or existing data is left behind.

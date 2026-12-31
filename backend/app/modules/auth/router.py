@@ -111,7 +111,7 @@ async def _apply_key(db, key: ApiKey, body: ApiKeyIn) -> None:
 
 @router.post("/keys", response_model=ApiKeyCreated, status_code=201)
 async def create_key(body: ApiKeyIn, _: Admin, db: Db):
-    token = new_token("aigw_")
+    token = new_token("swyd_")
     key = ApiKey(prefix=token[:12], key_hash=hash_token(token))
     await _apply_key(db, key, body)
     db.add(key)

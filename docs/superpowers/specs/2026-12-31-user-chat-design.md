@@ -22,4 +22,4 @@
 - Answers are untrusted. Markdown is sanitized with an allowlist, and images are not loaded.
 - Chats unused for `chat_retention_days` (90 by default) are deleted by the worker.
 - Builder's calls: 30 messages a minute per user. Long chats rely on Ollama to drop the oldest messages.
-- Rename: visible names, package names and the Docker project. The database name, session cookie, volume and folder stay.
+- Rename: visible names, package names and the Docker project. The database name and session cookie stay.

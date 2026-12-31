@@ -2,6 +2,8 @@
 
 One place to connect your apps to AI models, run agents, and see what is happening.
 
+**New to this kind of software?** Follow the step-by-step guide in [INSTALL.md](INSTALL.md).
+
 ## Start
 
 You need Docker, and Ollama running on the same computer.
@@ -102,18 +104,7 @@ Set `BIND_ADDRESS=0.0.0.0` in `.env` for a trusted private network. Beyond that,
 - A run that is interrupted is marked failed and not retried, because its tools may already have acted.
 - SharePoint triggers, approvals and email are not built yet.
 - Agent runs store their input, steps and result until the retention period ends. Request logs never store content.
-- Back up the `ai-gateway_db` volume and `ENCRYPTION_KEY`.
-
-## Upgrading from AI Gateway
-
-The project used to be called `ai-gateway`. Stop the old containers first, or two databases will run on the same data and can damage it. Never add `-v`, which deletes the data.
-
-```bash
-docker compose -p ai-gateway down
-docker compose up -d --build
-```
-
-Apps that sent a made-up `model` must now send `chat`, an allowed model name, or nothing.
+- Back up the `switchyard_db` volume and `ENCRYPTION_KEY`.
 
 ## Develop
 
