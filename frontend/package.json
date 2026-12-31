@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
-    "typecheck": "vue-tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit",
+    "test": "npm run build && tsc -p e2e && playwright test"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.2",
@@ -15,6 +16,8 @@
     "vue-router": "^5.7.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.2",
     "typescript": "5.9",
     "vite": "^8.4.6",

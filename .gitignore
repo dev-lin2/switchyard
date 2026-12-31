@@ -9,3 +9,5 @@ __pycache__/
 .claude/settings.local.json
 .coverage*
 .hypothesis/
+test-results/
+playwright-report/
