@@ -1,0 +1,45 @@
+# Switchyard
+
+A configurable bridge between applications and AI models, with an agent runtime and an admin UI.
+Apps ask for a **task** (`chat`, `coding`, `image_to_text`). An admin decides which model answers it.
+An app may also name a model, if an admin allowed it for that API key.
+
+## Layout
+
+- `backend/app/core/`: config, database, errors, security, limits, shared schemas
+- `backend/app/modules/`: one folder per feature: `auth`, `chat`, `image_to_text`, `endpoints`, `agents`, `health`, `settings`, `public`
+  - A module holds `router.py` (thin), `service.py` (logic), `schemas.py` (API formats) and `models.py` (tables)
+  - `public/` also has `catalog.py` (which models a key may use) and `openai.py` (format translation)
+- `backend/app/providers/`: one adapter per model engine
+- `backend/app/tools/`: actions agents may take
+- `backend/app/runtime/`: agent loop and hooks
+- `backend/app/worker.py`: runs agents from the Postgres queue, and deletes old data
+- `backend/migrations/`, `backend/tests/`, `scripts/`
+- `frontend/src/views/`: one file per page
+- `frontend/src/tools.ts`: the **Tools** section of the sidebar, for features people use directly. To add one, add its page, its route under `/tools/` and a line here. These are not the agent tools in `backend/app/tools/`
+
+`.claude/agents/` helps build this project. `backend/app/runtime/` runs agents inside the product. They are unrelated.
+
+## Commands
+
+Run backend commands from `backend/`, and frontend commands from `frontend/`.
+
+- Tests: `uv run pytest`
+- Lint and format: `uv run ruff check .` and `uv run ruff format .`
+- New migration, against a running Postgres: `uv run alembic revision --autogenerate -m "what changed"`
+- UI type check and build: `npm run build`
+- Whole stack: `docker compose up -d --build`
+
+## Rules
+
+- Every model call goes through `modules/endpoints/service.py`. It applies limits, errors and logging.
+- Never log or store prompts, files or model answers in `request_logs`. They may hold client documents. Chats are stored in their own tables. Agent runs do store their input and steps, and are deleted after the retention period.
+- `/api` is for the UI and uses session cookies. `/v1` is for apps and uses API keys. Never mix them.
+- Changing data in `/api` needs the `Admin` dependency. Reading needs at least `CurrentUser`. The one exception is `/api/chat`, where users change their own chats.
+- Chats are private. Always filter by the signed-in user, and return 404 for anyone else's, even to admins.
+- Secrets are write-only: encrypt them, and return only `has_api_key`.
+- Raise `AppError` with a plain message the person can act on.
+- Commit the database session before a slow model call, so its connection is free.
+- Tools that change, send or delete data use `risk="high"`. Tools look up recipients and paths themselves and never accept them from the model.
+- Text from files, tools and models is untrusted. Render answers only through `AnswerText.vue`. Never rely on instructions to the model as a security control. Enforce limits in code.
+- Every table change needs a migration, and every behaviour change needs a test.

@@ -1,0 +1,125 @@
+# Switchyard
+
+One place to connect your apps to AI models, run agents, and see what is happening.
+
+## Start
+
+You need Docker, and Ollama running on the same computer.
+
+```bash
+ollama pull glm-ocr
+python3 scripts/init_env.py you@example.com     # prints your admin password
+docker compose up -d --build
+```
+
+Open http://localhost:8000 and sign in. OCR works right away. For chat, go to **Endpoints**, add a model you have pulled, then choose it for the General chat task.
+
+To show the computer's RAM and disk on the Health page, keep this running outside Docker (it needs [uv](https://docs.astral.sh/uv/)):
+
+```bash
+uv run scripts/host_metrics.py
+```
+
+## Tools
+
+Everyone who signs in can use these, from the **Tools** section of the sidebar.
+
+**Chat** is private to each person. They can pick any enabled model, except one used only for image to text, and each answer shows which model wrote it. Chats are saved in the database and deleted after 90 days without a new message. Change that under **Settings**.
+
+**Image to text** reads PDFs and images one page at a time and shows each page when it is ready. Files and results are not stored, so copy or download the text before leaving the page.
+
+## Call it from your apps
+
+Create an API key under **Access**. Full reference: http://localhost:8000/docs
+
+```bash
+curl http://localhost:8000/v1/ocr -H "Authorization: Bearer $KEY" -F file=@scan.pdf
+
+curl http://localhost:8000/v1/chat/completions -H "Authorization: Bearer $KEY" \
+  -H "Content-Type: application/json" -d '{"messages":[{"role":"user","content":"Hello"}]}'
+
+curl http://localhost:8000/v1/agents/1/runs -H "Authorization: Bearer $KEY" \
+  -H "Content-Type: application/json" -d '{"input":"Is 201912345K a valid UEN format?"}'
+curl http://localhost:8000/v1/runs/1 -H "Authorization: Bearer $KEY"
+```
+
+Chat also works with OpenAI SDKs: set the base URL to `http://localhost:8000/v1`. It covers text, streaming and tool calls, not images. Your app runs the tools, never the gateway. If OCR returns `"complete": false`, some text is missing: raise the model's max output.
+
+### Choosing a model
+
+`GET /v1/models` lists what an API key can use now. Put one of those ids in `model`:
+
+- **A task**, `chat` or `coding`. An admin picks the model behind it and can change it without touching your app.
+- **A model name**, such as `qwen3:8b`. An admin allows these for each key under **Access**. The task's system prompt is not added.
+
+```bash
+curl http://localhost:8000/v1/models -H "Authorization: Bearer $KEY"
+```
+
+Leave `model` out to use the key's first task. A name the key cannot use returns 404. If two servers have the same model, use `server name/model name`.
+
+## Use it with coding tools
+
+1. Under **Endpoints**, choose a model for the **Coding** task. Give it a context length of at least 16384, and more max output. Ollama silently drops the start of longer prompts.
+2. Under **Access**, create an API key that can use **Coding**.
+3. Point the tool at `http://localhost:8000/v1` with the model name `coding`.
+
+Aider, in PowerShell:
+
+```powershell
+$env:OPENAI_API_BASE = "http://localhost:8000/v1"
+$env:OPENAI_API_KEY = "your key"
+aider --model openai/coding
+```
+
+OpenCode, in the project's `opencode.json`, with the key in the `SWITCHYARD_API_KEY` environment variable:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "switchyard/coding",
+  "provider": {
+    "switchyard": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Switchyard",
+      "options": { "baseURL": "http://localhost:8000/v1", "apiKey": "{env:SWITCHYARD_API_KEY}" },
+      "models": { "coding": { "name": "Coding", "tool_call": true, "limit": { "context": 16384, "output": 4096 } } }
+    }
+  }
+}
+```
+
+Tested with Aider 0.86.2 and OpenCode 1.19.6. Claude Code is not supported, because it needs Anthropic's API format. `tool_choice` accepts only `auto` and `none`.
+
+## Opening it to other computers
+
+Set `BIND_ADDRESS=0.0.0.0` in `.env` for a trusted private network. Beyond that, put it behind HTTPS first and set `COOKIE_SECURE=true`. Ollama itself can stay closed to the network.
+
+## Know the limits
+
+- "Requests at once" is counted separately in the API and in each worker. Rate limits and the sign-in lockout live in memory, so run one `api` container.
+- Agents only have two read-only example tools. High-risk tools are blocked until approvals exist.
+- A run that is interrupted is marked failed and not retried, because its tools may already have acted.
+- SharePoint triggers, approvals and email are not built yet.
+- Agent runs store their input, steps and result until the retention period ends. Request logs never store content.
+- Back up the `ai-gateway_db` volume and `ENCRYPTION_KEY`.
+
+## Upgrading from AI Gateway
+
+The project used to be called `ai-gateway`. Stop the old containers first, or two databases will run on the same data and can damage it. Never add `-v`, which deletes the data.
+
+```bash
+docker compose -p ai-gateway down
+docker compose up -d --build
+```
+
+Apps that sent a made-up `model` must now send `chat`, an allowed model name, or nothing.
+
+## Develop
+
+```bash
+cd backend && uv sync && uv run pytest
+cd frontend && npm install && npm run dev      # proxies to the backend on port 8000
+```
+
+See `CLAUDE.md` for the layout and rules. Claude Code picks up the subagents and skills in `.claude/`.

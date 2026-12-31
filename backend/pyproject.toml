@@ -1,0 +1,28 @@
+[project]
+name = "switchyard"
+version = "0.1.0"
+description = "Configurable gateway and agent runtime for local and cloud AI models"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115", "uvicorn[standard]>=0.30", "sqlalchemy[asyncio]>=2.0.36", "asyncpg>=0.30",
+  "alembic>=1.14", "pydantic-settings>=2.6", "httpx>=0.28", "argon2-cffi>=23.1",
+  "cryptography>=44", "python-multipart>=0.0.20", "pillow>=11", "pypdfium2>=4.30", "tzdata",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "aiosqlite>=0.20", "ruff>=0.8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC"]
+ignore = ["B008"]

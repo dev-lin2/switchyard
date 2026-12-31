@@ -1,0 +1,61 @@
+name: switchyard
+
+x-app: &app
+  build: .
+  environment: &env
+    DATABASE_URL: postgresql+asyncpg://gateway:${POSTGRES_PASSWORD:?Run scripts/init_env.py first}@db:5432/gateway
+    ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Run scripts/init_env.py first}
+    HOST_METRICS_TOKEN: ${HOST_METRICS_TOKEN:-}
+    COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-4}
+  extra_hosts: ["host.docker.internal:host-gateway"]
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: gateway
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/init_env.py first}
+      POSTGRES_DB: gateway
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gateway"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:  # Creates or updates tables and first-run data, then exits.
+    <<: *app
+    environment:
+      <<: *env
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Run scripts/init_env.py first}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Run scripts/init_env.py first}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OCR_MODEL: ${OCR_MODEL:-glm-ocr}
+      CHAT_MODEL: ${CHAT_MODEL:-}
+    command: sh -c "alembic upgrade head && python -m app.seed"
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *app
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:${PORT:-8000}:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      start_period: 10s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  worker:
+    <<: *app
+    command: python -m app.worker
+    stop_grace_period: 20s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+volumes:
+  db:
+    name: ai-gateway_db  # The project's old name. Keep it, or existing data is left behind.
