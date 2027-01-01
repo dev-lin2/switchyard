@@ -25,6 +25,7 @@ class Config(BaseSettings):
 
     host_metrics_token: str = ""
     static_dir: str = "static"
+    guide_dir: str = "guide"
     worker_concurrency: int = 4
 
 

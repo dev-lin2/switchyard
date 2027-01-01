@@ -44,6 +44,8 @@ async function signOut() {
           <p class="group">{{ g.name }}</p>
           <RouterLink v-for="l in g.links" :key="l.path" :to="l.path" :class="{ here: isHere(l.path) }"><Icon :name="l.icon" />{{ l.name }}</RouterLink>
         </template>
+        <p class="group">Help</p>
+        <a href="/guide/" target="_blank"><Icon name="guide" />Guide</a>
       </nav>
       <div class="account">
         <div class="who"><span :title="session.user.email">{{ session.user.email }}</span>{{ isAdmin() ? 'Admin' : 'Viewer' }}</div>

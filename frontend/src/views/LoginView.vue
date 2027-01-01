@@ -28,7 +28,7 @@ const signIn = () => run(async () => {
       <label>Password<input v-model="form.password" type="password" autocomplete="current-password" required /></label>
       <p v-if="error" class="notice" role="alert">{{ error }}</p>
       <button class="primary" :disabled="busy">{{ busy ? 'Signing in...' : 'Sign in' }}</button>
-      <p class="muted small">No account, or forgot your password? Ask your Switchyard admin.</p>
+      <p class="muted small">No account, or forgot your password? Ask your Switchyard admin. <a href="/guide/" target="_blank">Read the guide</a></p>
     </form>
   </div>
 </template>

@@ -14,5 +14,5 @@ description: Add a new task type to the public API, such as text-to-image or emb
    If people should use it directly, add a page for it to `frontend/src/tools.ts`.
 6. Test success, a missing scope, a disabled endpoint and each new field.
 7. Document it for Swagger at `/docs`: a tag, a docstring, a `description` on each field, an example that works, and the answer format.
-   List its errors with `problems(...)`. Open the page and run the example. Add it to the README too.
+   List its errors with `problems(...)`. Open the page and run the example. Add it to the guide in `docs/connect/` too.
 8. Run `uv run pytest -n 5 --cov`. Schemathesis picks up the new endpoint by itself.

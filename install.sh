@@ -205,7 +205,7 @@ find_nginx() {
   [ "$OS" = Darwin ] && NGINX_SUDO=""  # Homebrew's nginx belongs to you.
   $NGINX_SUDO nginx -t 2>/dev/null || die "nginx already has a problem in its settings. Run 'nginx -t' to see it, fix it, then try again."
   NGINX_FILE=$(nginx_file)
-  [ -n "$NGINX_FILE" ] || die "Could not find where nginx keeps its sites. See 'Behind nginx' in README.md to add it by hand."
+  [ -n "$NGINX_FILE" ] || die "Could not find where nginx keeps its sites. To add it by hand, see docs/server/nginx.md."
   if [ -f "$NGINX_FILE" ] && ! grep -q "Made by Switchyard" "$NGINX_FILE"; then
     die "$NGINX_FILE exists and was not made by this script. Rename it first."
   fi
@@ -265,7 +265,7 @@ main() {
   esac
 
   OS=$(uname -s)
-  case "$OS" in Linux | Darwin) ;; *) die "This script is for Mac and Linux. On Windows, follow INSTALL.md." ;; esac
+  case "$OS" in Linux | Darwin) ;; *) die "This script is for Mac and Linux. On Windows, follow docs/install/computer.md." ;; esac
   has curl || die "Install curl first."
   SUDO=""
   if [ "$(id -u)" != 0 ] && has sudo; then SUDO=sudo; fi

@@ -34,6 +34,7 @@ export default defineConfig({
         OCR_MODEL: 'test-ocr',
         OLLAMA_BASE_URL: model,
         STATIC_DIR: '../frontend/dist',
+        GUIDE_DIR: '../docs/.vitepress/dist',
       },
     },
   ],

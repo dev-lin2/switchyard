@@ -1,0 +1,19 @@
+/* The console's colours. See frontend/src/style.css. */
+:root {
+  --vp-font-family-base: 'Archivo Variable', system-ui, sans-serif;
+  --vp-font-family-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --vp-c-brand-1: #0f5c8a; --vp-c-brand-2: #0d4f77; --vp-c-brand-3: #0f5c8a; --vp-c-brand-soft: #0f5c8a1f;
+  --vp-c-bg: #fcfdfd; --vp-c-bg-alt: #e9eef1; --vp-c-bg-soft: #e9eef1; --vp-c-bg-elv: #fcfdfd;
+  --vp-c-text-1: #10202a; --vp-c-text-2: #4a5f6c; --vp-c-divider: #c6d3da; --vp-c-gutter: #c6d3da;
+}
+.dark {
+  --vp-c-brand-1: #7cc0e8; --vp-c-brand-2: #a3d4f0; --vp-c-brand-3: #2f7dad; --vp-c-brand-soft: #7cc0e829;
+  --vp-c-bg: #15242d; --vp-c-bg-alt: #0e1920; --vp-c-bg-soft: #0e1920; --vp-c-bg-elv: #1e313c;
+  --vp-c-text-1: #e4edf2; --vp-c-text-2: #9db2bf; --vp-c-divider: #2d4452; --vp-c-gutter: #0e1920;
+}
+.vp-doc h1, .vp-doc h2, .VPNavBarTitle { font-stretch: 112%; }
+.app-links { display: flex; gap: 20px; font-size: 14px; font-weight: 500; }
+.app-links a:hover { color: var(--vp-c-brand-1); }
+.VPNavBar .app-links { margin-left: 20px; white-space: nowrap; }
+.VPNavScreen .app-links { flex-direction: column; padding-top: 16px; }
+@media (max-width: 767px) { .VPNavBar .app-links { display: none; } }

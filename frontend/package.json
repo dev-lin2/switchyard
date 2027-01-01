@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "typecheck": "vue-tsc --noEmit",
-    "test": "npm run build && tsc -p e2e && playwright test"
+    "test": "npm --prefix ../docs run build && npm run build && tsc -p e2e && playwright test"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.2",
