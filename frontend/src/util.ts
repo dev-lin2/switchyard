@@ -68,3 +68,22 @@ export function usePolling(fn: () => Promise<unknown>, ms: number) {
   onMounted(tick)
   onUnmounted(() => { stopped = true; clearTimeout(timer) })
 }
+
+/** Browsers offer navigator.clipboard only on HTTPS and localhost. The older way also works on http://server:port. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch { /* Try the older way. */ }
+  const box = document.createElement('textarea')
+  box.value = text
+  box.style.position = 'fixed'
+  box.style.opacity = '0'
+  const focused = document.activeElement as HTMLElement | null
+  document.body.append(box)
+  box.select()
+  const copied = document.execCommand('copy')
+  box.remove()
+  focused?.focus()
+  return copied
+}

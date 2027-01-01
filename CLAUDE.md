@@ -15,6 +15,7 @@ An app may also name a model, if an admin allowed it for that API key.
 - `backend/app/runtime/`: agent loop and hooks
 - `backend/app/worker.py`: runs agents from the Postgres queue, and deletes old data
 - `backend/migrations/`, `backend/tests/`, `scripts/`
+- `install.sh`: one-command install and update for Mac and Linux. It must work with Bash 3.2 and be safe to run again. `scripts/nginx.conf` is the proxy it sets up
 - `frontend/src/views/`: one file per page
 - `frontend/src/tools.ts`: the **Tools** section of the sidebar, for features people use directly. To add one, add its page, its route under `/tools/` and a line here with an icon from `components/Icon.vue`. These are not the agent tools in `backend/app/tools/`
 
@@ -26,7 +27,7 @@ Run backend commands from `backend/`, and frontend commands from `frontend/`.
 
 - Tests while working: `uv run pytest`
 - All tests plus endpoint coverage, before committing: `uv run pytest -n 5 --cov`
-- GitHub runs lint, all tests (SQLite and Postgres), migrations and the UI build on every push: `.github/workflows/tests.yml`
+- GitHub runs lint, all tests (SQLite and Postgres), migrations, the console tests and `install.sh` on every push: `.github/workflows/tests.yml`
 - Lint and format: `uv run ruff check .` and `uv run ruff format .`
 - New migration, against a running Postgres: `uv run alembic revision --autogenerate -m "what changed"`
 - UI type check and build: `npm run build`

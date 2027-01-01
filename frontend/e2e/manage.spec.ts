@@ -37,12 +37,20 @@ test('context length is chosen from a list, and an unusual saved size is kept', 
 })
 
 test('a new API key works, is shown once, and stops when revoked', async ({ page, playwright, baseURL }) => {
+  // As on http://server:port, where browsers leave navigator.clipboard out.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined })
+    document.addEventListener('copy', () => { (window as any).copied = getSelection()!.toString() })
+  })
   await page.goto('/access')
   await page.getByRole('button', { name: 'Create API key' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('App name').fill('browser-test')
   await dialog.getByRole('button', { name: 'Create API key' }).click()
   const key = await page.getByText(/^swyd_\S{30,}$/).textContent()
+  await page.getByRole('button', { name: 'Copy', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible()
+  expect(await page.evaluate(() => (window as any).copied)).toBe(key)
 
   const app = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { Authorization: `Bearer ${key}` } })
   expect((await app.get('/v1/models')).status()).toBe(200)

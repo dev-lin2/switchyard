@@ -10,6 +10,21 @@ One place to connect your apps to AI models, run agents, and see what is happeni
 
 ## Start
 
+On a Mac or a Linux server, one command installs everything and prints your password:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/dev-lin2/switchyard/main/install.sh | bash -s -- --email you@example.com --port 8003
+```
+
+- **Put nginx in front:** add `--nginx 1111`, and people open `http://server-ip:1111`. Port 8003 stays closed to other computers.
+- **Update later:** run the same command again. Your data, password and settings stay.
+- **Ollama:** on a Mac it runs outside Docker, so it can use the graphics chip. On Linux it runs in Docker unless the server already has one that Docker can reach. Use another computer's with `--ollama http://192.168.1.20:11434`.
+- **All options:** `--help`. To read the script first, open [install.sh](install.sh).
+
+A Mac needs Docker Desktop installed and open first. On Linux, the script offers to install Docker.
+
+### By hand
+
 You need Docker, and Ollama running on the same computer.
 
 ```bash
@@ -112,6 +127,22 @@ OpenCode, in the project's `opencode.json`, with the key in the `SWITCHYARD_API_
 Tested with Aider 0.86.2 and OpenCode 1.19.6. Claude Code is not supported, because it needs Anthropic's API format. `tool_choice` accepts only `auto` and `none`.
 
 ## Opening it to other computers
+
+### Behind nginx
+
+`./install.sh --port 8003 --nginx 1111` does this for you, also on an existing installation. To do it by hand:
+
+1. In `.env`, set `BIND_ADDRESS=127.0.0.1`, `PORT=8003` and `FORWARDED_ALLOW_IPS=*`, then run `docker compose up -d`.
+2. Copy [scripts/nginx.conf](scripts/nginx.conf) to nginx's `conf.d` folder as `switchyard.conf`. Replace `LISTEN_PORT` with `1111` and `APP_PORT` with `8003`.
+3. Run `sudo nginx -t && sudo nginx -s reload`, and allow the port in the server's firewall.
+
+Keep the file's buffering and timeout lines. Without them, chat answers arrive all at once and slow models are cut off after a minute.
+
+Switchyard needs its own port or domain name. It does not work under a path such as `/switchyard`.
+
+Plain `http://` does not encrypt passwords, keys or files. On a network you do not fully trust, add a domain name and an HTTPS certificate to nginx, then set `COOKIE_SECURE=true`.
+
+### Without a proxy
 
 Set `BIND_ADDRESS=0.0.0.0` in `.env` for a trusted private network. Beyond that, put it behind HTTPS first and set `COOKIE_SECURE=true`. Ollama itself can stay closed to the network.
 

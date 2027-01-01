@@ -2,7 +2,7 @@
 import { computed, onUnmounted, ref } from 'vue'
 import Icon from '../components/Icon.vue'
 import { streamEvents, type ReadEvent, type ReadPage } from '../api'
-import { bytes } from '../util'
+import { bytes, copyText } from '../util'
 
 const file = ref<File | null>(null)
 const dragging = ref(false)
@@ -74,7 +74,7 @@ const stop = () => running?.abort()
 onUnmounted(stop)
 
 async function copy() {
-  try { await navigator.clipboard.writeText(text.value); copied.value = true } catch { copied.value = false }
+  copied.value = await copyText(text.value)
 }
 function download() {
   const link = document.createElement('a')

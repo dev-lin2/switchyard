@@ -6,6 +6,8 @@ Switchyard is a private AI website that runs on your own computer. You can chat 
 
 **Time needed:** 30 to 60 minutes. Most of it is waiting for downloads.
 
+**Comfortable with a command window on a Mac or Linux server?** The one-command setup in [README.md](README.md#start) is quicker.
+
 ## What you need
 
 - A Windows 10 or 11 PC, or a Mac

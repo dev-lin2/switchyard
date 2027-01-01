@@ -5,7 +5,7 @@ import EmptyState from '../components/EmptyState.vue'
 import FormDialog from '../components/FormDialog.vue'
 import StatusPill from '../components/StatusPill.vue'
 import Tabs, { useTab } from '../components/Tabs.vue'
-import { taskLabel, useAction, when } from '../util'
+import { copyText, taskLabel, useAction, when } from '../util'
 
 const keys = ref<ApiKey[]>([])
 const users = ref<User[]>([])
@@ -49,7 +49,7 @@ async function addUser() {
   if (await save.run(() => api('POST', '/users', userForm))) { dialog.value = null; await load() }
 }
 async function copy() {
-  try { await navigator.clipboard.writeText(created.value); copied.value = true } catch { copied.value = false }
+  copied.value = await copyText(created.value)
 }
 async function revoke(key: ApiKey) {
   if (!confirm(`Revoke ${key.name}? Apps using it stop working right away.`)) return

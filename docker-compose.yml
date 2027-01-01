@@ -39,6 +39,9 @@ services:
 
   api:
     <<: *app
+    environment:
+      <<: *env
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
     ports: ["${BIND_ADDRESS:-127.0.0.1}:${PORT:-8000}:8000"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
@@ -56,5 +59,12 @@ services:
       migrate: { condition: service_completed_successfully }
     restart: unless-stopped
 
+  ollama:  # Only with COMPOSE_PROFILES=ollama, for servers that do not have their own.
+    image: ollama/ollama
+    profiles: ["ollama"]
+    volumes: ["ollama:/root/.ollama"]
+    restart: unless-stopped
+
 volumes:
   db:
+  ollama:

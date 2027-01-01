@@ -1,0 +1,7 @@
+# Lets the Ollama in Docker use NVIDIA cards. Turn on in .env: COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
