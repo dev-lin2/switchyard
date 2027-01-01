@@ -32,7 +32,7 @@ Everyone who signs in can use these, from the **Tools** section of the sidebar.
 
 **Chat** is private to each person. They can pick any enabled model, except one used only for image to text, and each answer shows which model wrote it. Chats are saved in the database and deleted after 90 days without a new message. Change that under **Settings**.
 
-**Image to text** reads PDFs and images one page at a time and shows each page when it is ready. Files and results are not stored, so copy or download the text before leaving the page.
+**Image to text** reads PDFs and images one page at a time and shows each page when it is ready. PDF pages that already contain text are instant, because no model is needed. Scans and pictures go to the model. Table columns in PDF text are separated only by spaces. If text is wrong or missing, tick **Read PDF pages as images**. Files and results are not stored, so copy or download the text before leaving the page.
 
 ## Call it from your apps
 
@@ -55,7 +55,7 @@ Chat also works with OpenAI SDKs: set the base URL to `http://localhost:8000/v1`
 
 **Chat:** put instructions in a `system` message. For JSON, add OpenAI's `response_format`.
 
-**Image to text:** send `prompt` to say what you want, and `json_schema` to fix the shape of the answer. A prompt alone is not enough for an app, because models often add extra text around the JSON.
+**Image to text:** each page's `source` says whether its text came from the `file` or the `model`. To always use the model, send `read_as_image=true`. That also happens when you send `prompt` or `json_schema`, or when an admin has changed the task's prompt. For a set format, send `prompt` to say what you want, and `json_schema` to fix the shape of the answer. A prompt alone is not enough for an app, because models often add extra text around the JSON.
 
 ```bash
 curl http://localhost:8000/v1/ocr -H "Authorization: Bearer $KEY" -F file=@invoice.pdf \

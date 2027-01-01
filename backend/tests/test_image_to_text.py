@@ -17,8 +17,8 @@ async def test_pages_arrive_one_by_one(admin, fake):
     events = await read(admin, picture((300, 400), "PDF", pages=2))
     assert events == [
         {"type": "start", "pages": 2, "model": "glm-ocr"},
-        {"type": "page", "page": 1, "text": "one", "complete": True},
-        {"type": "page", "page": 2, "text": "two", "complete": False},
+        {"type": "page", "page": 1, "text": "one", "complete": True, "source": "model"},
+        {"type": "page", "page": 2, "text": "two", "complete": False, "source": "model"},
         {"type": "done"},
     ]
 

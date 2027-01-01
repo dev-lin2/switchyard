@@ -85,7 +85,7 @@ AI can be confidently wrong. Check anything important, especially numbers, names
 
 ### Image to text
 
-Click **Image to text**, choose a PDF or picture, then click **Extract text**. Each page appears when it is ready, and a page can take a few minutes. Keep the page open until it finishes.
+Click **Image to text**, choose a PDF or picture, then click **Extract text**. PDFs made on a computer are usually instant. Scans and photos can take a few minutes for each page, and each page appears when it is ready. If the text looks wrong, tick **Read PDF pages as images** and try again. Keep the page open until it finishes.
 
 Copy or download the text before you leave, because it is not saved. Compare it with the original before you rely on it.
 

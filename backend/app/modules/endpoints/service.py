@@ -11,11 +11,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import SessionLocal
 from app.core.errors import AppError
-from app.modules.endpoints.documents import load_pages
+from app.modules.endpoints.documents import Page, load_pages
 from app.modules.endpoints.models import Endpoint, Model, RequestLog
 from app.modules.settings.service import get_runtime_settings
 from app.providers.base import ChatChunk, Message, ModelCall, Provider
 from app.providers.registry import build_provider
+
+PDF_TEXT = "PDF text"  # Shown as the model in the logs when a file holds its own text.
 
 
 @dataclass
@@ -137,18 +139,32 @@ def with_system_prompt(target: Target, messages: list[Message]) -> list[Message]
     return [Message("system", target.prompt), *messages] if target.prompt else messages
 
 
-async def prepare_pages(db: AsyncSession, data: bytes) -> tuple[Target, list[str]]:
-    """Checks the file and turns it into images. Call read_page() for each one."""
+OCR_PROMPT = "Text Recognition:"  # Also what the image_to_text task starts with.
+
+
+async def prepare_pages(
+    db: AsyncSession, data: bytes, source: str, read_as_image: bool = False
+) -> tuple[Target, list[Page]]:
+    """Checks the file and splits it into pages. Call read_page() for each one."""
+    started = time.monotonic()
     settings = await get_runtime_settings(db)
     if len(data) > settings.max_upload_mb * 1024 * 1024:
         raise AppError(413, "file_too_large", f"The file is larger than {settings.max_upload_mb} MB.")
     target = await resolve(db, "image_to_text")
-    return target, await load_pages(data, settings.max_pdf_pages, settings.image_max_side)
+    # Another prompt asks for more than the plain text, so only the model can follow it.
+    use_text = not read_as_image and target.prompt in ("", OCR_PROMPT)
+    pages = await load_pages(data, settings.max_pdf_pages, settings.image_max_side, use_text)
+    if any(p.text is not None for p in pages):  # No model is called for these, so they are logged here.
+        duration = int((time.monotonic() - started) * 1000)
+        await _save(RequestLog(source=source, task=target.task, model=PDF_TEXT, status="ok", duration_ms=duration))
+    return target, pages
 
 
-async def read_page(target: Target, image: str, number: int, source: str) -> dict:
-    result = await chat(target, [Message("user", target.prompt or "Text Recognition:", [image])], source)
-    page = {"page": number, "text": result.text, "complete": not result.truncated}
+async def read_page(target: Target, content: Page, number: int, source: str) -> dict:
+    if content.text is not None:
+        return {"page": number, "text": content.text, "complete": True, "source": "file"}
+    result = await chat(target, [Message("user", target.prompt or OCR_PROMPT, [content.image])], source)
+    page = {"page": number, "text": result.text, "complete": not result.truncated, "source": "model"}
     return page | {"data": _read_json(result.text)} if target.call.format else page
 
 
@@ -177,21 +193,26 @@ def _schema_from(text: str) -> dict:
 
 
 async def image_to_text(
-    db: AsyncSession, data: bytes, source: str, prompt: str | None = None, json_schema: str | None = None
+    db: AsyncSession,
+    data: bytes,
+    source: str,
+    prompt: str | None = None,
+    json_schema: str | None = None,
+    read_as_image: bool = False,
 ) -> dict:
     """prompt replaces the admin's prompt for this file. json_schema makes each page's answer follow that shape."""
     schema = _schema_from(json_schema) if json_schema else None
-    target, images = await prepare_pages(db, data)
+    target, contents = await prepare_pages(db, data, source, read_as_image or bool(prompt or schema))
     target.prompt = prompt or target.prompt
     if schema:
         # The engine enforces the shape but does not show it to the model, so the prompt has to.
         ask = prompt or "Extract the information in this document."
         target.prompt = f"{ask}\n\nReply with JSON that follows this schema:\n{json.dumps(schema, ensure_ascii=False)}"
         target.call.format = schema
-    pages = [await read_page(target, image, number, source) for number, image in enumerate(images, start=1)]
+    pages = [await read_page(target, content, number, source) for number, content in enumerate(contents, start=1)]
     return {
         "text": "\n\n".join(p["text"] for p in pages),
         "complete": all(p["complete"] for p in pages),
         "pages": pages,
-        "model": target.call.model,
+        "model": target.call.model if any(p["source"] == "model" for p in pages) else None,
     }

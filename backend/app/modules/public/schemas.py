@@ -143,6 +143,7 @@ class OcrPage(BaseModel):
     page: int
     text: str
     complete: bool
+    source: Literal["file", "model"] = Field(description="'file' when the PDF already contained this text.")
     data: Any = Field(None, description="The page as JSON, when you sent json_schema. Null if it was not valid JSON.")
 
 
@@ -150,7 +151,7 @@ class OcrOut(BaseModel):
     text: str
     complete: bool = Field(description="False when the model hit its output limit and text may be missing.")
     pages: list[OcrPage]
-    model: str
+    model: str | None = Field(description="Null when no page needed a model.")
 
 
 class ErrorDetail(BaseModel):

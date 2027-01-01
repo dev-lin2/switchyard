@@ -134,15 +134,25 @@ async def ocr(
             examples=['{"type": "object", "properties": {"total": {"type": "number"}}, "required": ["total"]}'],
         ),
     ] = None,
+    read_as_image: Annotated[
+        bool,
+        Form(
+            description="Always use the model, even when a PDF page contains text. Slower. "
+            "Use it when that text is wrong or incomplete."
+        ),
+    ] = False,
 ):
     """
     Reads an image or PDF. Send only `file` to get plain text.
+
+    PDF pages that already contain text are returned at once, without a model. Scans and pictures go to the model,
+    which can take minutes. So does everything when you send `prompt` or `json_schema`.
 
     To get JSON, send `json_schema` too. Pages are read one at a time, so a PDF gives one JSON answer per page.
     The schema fixes the shape, not the facts: models can misread values, so check the ones that matter.
     """
     limit = (await get_runtime_settings(db)).max_upload_mb * 1024 * 1024
-    return await service.image_to_text(db, await file.read(limit + 1), key.name, prompt, json_schema)
+    return await service.image_to_text(db, await file.read(limit + 1), key.name, prompt, json_schema, read_as_image)
 
 
 @router.post(

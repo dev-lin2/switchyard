@@ -34,3 +34,17 @@ test('unsuitable and damaged files are explained', async ({ page }) => {
   await page.getByRole('button', { name: 'Extract text' }).click()
   await expect(page.getByRole('alert')).toContainText('Send a PDF, PNG')
 })
+
+test('a PDF made on a computer is instant, unless images are asked for', async ({ page }) => {
+  const maker = await page.context().newPage()
+  await maker.setContent('<h1>Quarterly report</h1><p>Revenue grew to 1,250.00 in March.</p>')
+  const report = { name: 'report.pdf', mimeType: 'application/pdf', buffer: await maker.pdf() }
+  await maker.close()
+  await page.locator('input[type=file]').setInputFiles(report)
+  await page.getByRole('button', { name: 'Extract text' }).click()
+  await expect(page.getByText('Text taken from the PDF')).toBeVisible()
+  await expect(page.getByRole('article')).toContainText('Revenue grew to 1,250.00 in March.')
+  await page.getByLabel('Read PDF pages as images').check()
+  await page.getByRole('button', { name: 'Extract text' }).click()
+  await expect(page.getByText('Read by test-ocr')).toBeVisible()
+})

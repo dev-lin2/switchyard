@@ -33,7 +33,7 @@ export type ChatEvent =
   | { type: 'start'; conversation: Conversation; question: ChatMessage; answer: ChatMessage }
   | { type: 'thinking' | 'text'; text: string }
   | { type: 'done'; status: string; error: string | null; thinking_ms: number; duration_ms: number }
-export interface ReadPage { page: number; text: string; complete: boolean }
+export interface ReadPage { page: number; text: string; complete: boolean; source: 'file' | 'model' }
 export type ReadEvent =
   | { type: 'start'; pages: number; model: string }
   | ({ type: 'page' } & ReadPage)

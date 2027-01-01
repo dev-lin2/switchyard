@@ -6,6 +6,8 @@ import { bytes } from '../util'
 
 const file = ref<File | null>(null)
 const dragging = ref(false)
+const asImage = ref(false)
+const model = ref('')
 const refused = ref(false)
 const types = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.tif', '.tiff', '.bmp']
 function choose(chosen?: File) {
@@ -44,6 +46,7 @@ async function read() {
   const controller = running = new AbortController()
   const body = new FormData()
   body.append('file', file.value)
+  body.append('read_as_image', String(asImage.value))
   source.value = file.value.name
   pages.value = []
   total.value = seconds.value = 0
@@ -53,7 +56,7 @@ async function read() {
   clock = setInterval(() => seconds.value++, 1000)
   try {
     await streamEvents<ReadEvent>('/image-to-text', body, controller.signal, (e) => {
-      if (e.type === 'start') total.value = e.pages
+      if (e.type === 'start') { total.value = e.pages; model.value = e.model }
       else if (e.type === 'page') pages.value.push(e)
       else if (e.type === 'error') throw new Error(e.message)
       else state.value = 'done'
@@ -92,6 +95,8 @@ function download() {
       <span><strong>{{ file ? file.name : 'Drop a file here, or click to choose one' }}</strong><span class="hint">{{ file ? `${bytes(file.size)}. Click to choose a different file.` : 'PDF, PNG, JPEG, WebP, TIFF or BMP' }}</span></span>
     </label>
     <p v-if="refused" class="notice" role="alert">That kind of file cannot be read. Choose a PDF or a picture.</p>
+    <label class="check"><input v-model="asImage" type="checkbox" :disabled="state === 'reading'" />
+      <span>Read PDF pages as images<span class="hint block">Much slower. Use it if the text comes out wrong or something is missing.</span></span></label>
     <div class="row">
       <button v-if="state === 'reading'" type="button" @click="stop">Stop</button>
       <button v-else class="primary" :disabled="!file">Extract text</button>
@@ -99,7 +104,7 @@ function download() {
     <div v-if="state === 'reading'" class="stack progress">
       <div class="row between"><strong role="status">{{ progress }}</strong><span class="muted num">{{ time }}</span></div>
       <progress :value="total ? pages.length : undefined" :max="total || 1" :aria-label="progress" />
-      <p class="muted small">Large pages can take a few minutes each. Keep this page open, or the work stops.</p>
+      <p class="muted small">Scans and pictures can take a few minutes each. Keep this page open, or the work stops.</p>
     </div>
     <p v-if="error" class="notice" role="alert">{{ error }}{{ pages.length ? ' The pages below were read before this happened.' : '' }}</p>
   </form>
@@ -113,7 +118,7 @@ function download() {
       </div>
     </div>
     <article v-for="p in pages" :key="p.page" class="panel stack">
-      <h3>Page {{ p.page }}</h3>
+      <div class="row between"><h3>Page {{ p.page }}</h3><span class="muted small">{{ p.source === 'file' ? 'Text taken from the PDF' : `Read by ${model}` }}</span></div>
       <p v-if="!p.complete" class="notice warn">Some text is missing. Ask an admin to raise the model's max output.</p>
       <pre>{{ p.text || 'No text was found.' }}</pre>
     </article>
@@ -123,7 +128,7 @@ function download() {
 <style scoped>
 .drop { position: relative; display: flex; align-items: center; gap: 16px; padding: 24px 20px; border: 2px dashed var(--line); border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
 .drop > svg { color: var(--accent); }
-.drop .hint { display: block; }
+.drop .hint, .block { display: block; }
 .drop input { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 .drop:hover, .drop.dragging { border-color: var(--accent); background: var(--sunken); }
 .drop:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
