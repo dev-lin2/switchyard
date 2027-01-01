@@ -21,6 +21,21 @@ test('an installed model can be added and given a task', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Coding Ready.*answered by brand-new/ })).toBeVisible()
 })
 
+test('context length is chosen from a list, and an unusual saved size is kept', async ({ page }) => {
+  const headers = { 'X-Requested-With': 'test' }
+  const [server] = await (await page.request.get('/api/providers')).json()
+  const made = await page.request.post('/api/models', { headers, data: { provider_id: server.id, name: 'odd-size', num_ctx: 12000 } })
+  expect(made.ok()).toBe(true)
+  await page.goto('/endpoints?tab=models')
+  const row = page.getByRole('row', { name: /odd-size/ })
+  await row.getByRole('button', { name: 'Edit' }).click()
+  const length = page.getByRole('dialog').getByLabel('Context length')
+  await expect(length).toHaveValue('12000')
+  await length.selectOption('16384')
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  await expect(row).toContainText('16,384')
+})
+
 test('a new API key works, is shown once, and stops when revoked', async ({ page, playwright, baseURL }) => {
   await page.goto('/access')
   await page.getByRole('button', { name: 'Create API key' }).click()

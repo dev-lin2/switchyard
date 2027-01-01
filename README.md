@@ -80,7 +80,7 @@ Leave `model` out to use the key's first task. A name the key cannot use returns
 
 ## Use it with coding tools
 
-1. Under **Endpoints**, choose a model for the **Coding** task. Give it a context length of at least 16384, and more max output. Ollama silently drops the start of longer prompts.
+1. Under **Endpoints**, choose a model for the **Coding** task. Set its context length to 16,384 or more, and allow more max output. Ollama silently drops the start of longer prompts.
 2. Under **Access**, create an API key that can use **Coding**.
 3. Point the tool at `http://localhost:8000/v1` with the model name `coding`.
 

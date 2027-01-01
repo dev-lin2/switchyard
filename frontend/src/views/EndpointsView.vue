@@ -64,6 +64,14 @@ function changeServer() {
   form.name = ''
   loadInstalled()
 }
+const CONTEXT_LENGTHS: Record<number, string> = {
+  4096: 'short chats', 8192: 'chat and documents', 16384: 'coding tools', 32768: 'larger coding jobs',
+  65536: 'needs a lot of memory', 131072: 'needs a powerful computer',
+}
+const contextLengths = computed(() => {
+  const saved = models.value.find((m) => m.id === form.id)?.num_ctx  // May be a size that is not in the list.
+  return [...new Set([...Object.keys(CONTEXT_LENGTHS).map(Number), ...(saved ? [saved] : [])])].sort((a, b) => a - b)
+})
 const newModel = () => open('model', {
   provider_id: providers.value[0]?.id, name: '', num_ctx: 8192, num_predict: 2048, temperature: null,
   keep_alive: '5m', timeout_s: 120, max_concurrent: 1, enabled: true,
@@ -179,7 +187,8 @@ async function test(p: Provider) {
       <div v-if="choices.length"><button type="button" class="small" @click="typing = !typing">{{ typing ? 'Choose from installed models' : 'Type a name instead' }}</button></div>
     </template>
     <div class="grid">
-      <label>Context length<span class="hint">Tokens. More uses more RAM.</span><input v-model.number="form.num_ctx" type="number" min="512" required /></label>
+      <label>Context length<span class="hint">Tokens it can see at once. More is slower and uses more RAM.</span>
+        <select v-model="form.num_ctx"><option v-for="n in contextLengths" :key="n" :value="n">{{ n.toLocaleString() }}, {{ CONTEXT_LENGTHS[n] ?? 'current setting' }}</option></select></label>
       <label>Max output tokens<span class="hint">Longer answers are cut off.</span><input v-model.number="form.num_predict" type="number" min="1" required /></label>
       <label>Requests at once<span class="hint">Others wait their turn.</span><input v-model.number="form.max_concurrent" type="number" min="1" max="64" required /></label>
       <label>Stay loaded for<span class="hint">5m, 1h, -1 always, 0 never.</span><input v-model="form.keep_alive" pattern="-1|0|[0-9]+[smh]" required /></label>

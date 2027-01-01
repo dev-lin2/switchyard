@@ -1,9 +1,17 @@
 import json
+import ssl
 from collections.abc import AsyncIterator
+from functools import lru_cache
 
 import httpx
 
 from app.providers.base import ChatChunk, Message, ModelCall, Provider, ProviderError, ToolCall
+
+
+@lru_cache
+def _certificates() -> ssl.SSLContext:
+    """Loaded once. On Windows this takes about a second, and nothing else can run meanwhile."""
+    return httpx.create_ssl_context(trust_env=False)
 
 
 def _keep_alive(value: str) -> str | int:
@@ -33,6 +41,7 @@ class OllamaProvider(Provider):
             headers=headers,
             timeout=httpx.Timeout(timeout, connect=5),
             trust_env=False,
+            verify=_certificates(),
         )
 
     async def _get(self, path: str) -> dict:
